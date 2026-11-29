@@ -176,6 +176,7 @@ ApplicationWindow {
             MouseArea {
                 anchors.left: parent.left
                 anchors.right: parent.right
+                anchors.rightMargin: 48
                 anchors.top: parent.top
                 height: 48
                 acceptedButtons: Qt.LeftButton

@@ -340,16 +340,43 @@ ApplicationWindow {
                     font.bold: true
                     width: implicitWidth
                     height: implicitHeight
+                    opacity: 1
                     visible: tickerMessages.count > 0
 
-                    NumberAnimation {
-                        id: tickerAnimation
-                        target: tickerText
-                        property: "x"
-                        from: tickerViewport.width
-                        to: -tickerText.width
-                        duration: Math.max(3000, chat.tickerMessageDurationSeconds * 1000)
+                    SequentialAnimation {
+                        id: tickerSequence
                         running: desktopTicker.visible && tickerMessages.count > 0
+
+                        NumberAnimation {
+                            target: tickerText
+                            property: "x"
+                            from: tickerViewport.width
+                            to: 16
+                            duration: Math.max(2500, Math.min(6500, (tickerViewport.width + tickerText.width) * 2.2))
+                            easing.type: Easing.OutCubic
+                        }
+
+                        PauseAnimation {
+                            duration: chat.tickerMessageDurationSeconds * 1000
+                        }
+
+                        ParallelAnimation {
+                            NumberAnimation {
+                                target: tickerText
+                                property: "opacity"
+                                to: 0
+                                duration: 450
+                                easing.type: Easing.OutCubic
+                            }
+                            NumberAnimation {
+                                target: tickerText
+                                property: "x"
+                                to: 0
+                                duration: 450
+                                easing.type: Easing.InCubic
+                            }
+                        }
+
                         onFinished: {
                             if (tickerMessages.count > 0)
                                 tickerMessages.remove(0)
@@ -357,8 +384,9 @@ ApplicationWindow {
                     }
 
                     onTextChanged: {
+                        opacity = 1
                         if (tickerMessages.count > 0)
-                            Qt.callLater(function() { tickerAnimation.restart() })
+                            Qt.callLater(function() { tickerSequence.restart() })
                     }
                 }
             }
@@ -674,7 +702,7 @@ ApplicationWindow {
                             }
                             Label {
                                 Layout.fillWidth: true
-                                text: "La cinta muestra un mensaje por vez: entra desde la derecha, cruza hacia la izquierda y se elimina al salir. Después comienza el siguiente, sin repetir mensajes."
+                                text: "Cada mensaje entra desde la derecha, se detiene a la izquierda durante el tiempo configurado y luego desaparece con un efecto. Después comienza el siguiente, sin repetir mensajes."
                                 color: "#91a4bd"
                                 font.pixelSize: 10
                                 wrapMode: Text.Wrap

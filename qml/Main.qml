@@ -353,8 +353,6 @@ ApplicationWindow {
                         onFinished: {
                             if (tickerMessages.count > 0)
                                 tickerMessages.remove(0)
-                            if (tickerMessages.count > 0)
-                                Qt.callLater(function() { tickerAnimation.restart() })
                         }
                     }
 

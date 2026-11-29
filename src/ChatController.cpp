@@ -715,9 +715,6 @@ void ChatController::setOverlayEnabled(bool enabled)
     m_overlayEnabled = enabled;
 #ifdef Q_OS_ANDROID
     updateAndroidOverlayEnabled(enabled);
-#else
-    if (enabled)
-        setStatus(QStringLiteral("Superposición"), QStringLiteral("La cinta flotante solo está disponible en Android."));
 #endif
     emit settingsChanged();
     saveSettings();

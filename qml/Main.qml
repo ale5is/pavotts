@@ -145,26 +145,25 @@ ApplicationWindow {
                     anchors.bottom: parent.bottom
                 }
 
-                MouseArea {
-                    anchors.fill: parent
-                    property real pressMouseX: 0
-                    property real pressMouseY: 0
-                    property bool moved: false
-                    onPressed: function(mouse) {
-                        pressMouseX = mouse.x
-                        pressMouseY = mouse.y
-                        moved = false
-                        chat.startWindowSystemMove(desktopChatOverlay)
+                DragHandler {
+                    id: bubbleDragHandler
+                    target: null
+                    acceptedButtons: Qt.LeftButton
+                    onActiveChanged: {
+                        if (active) {
+                            chat.startWindowSystemMove(desktopChatOverlay)
+                        } else {
+                            Qt.callLater(function() {
+                                desktopChatOverlay.clampToScreen()
+                            })
+                        }
                     }
-                    onPositionChanged: function(mouse) {
-                        if (pressed && Math.abs(mouse.x - pressMouseX) + Math.abs(mouse.y - pressMouseY) > 5)
-                            moved = true
-                    }
-                    onReleased: Qt.callLater(function() { desktopChatOverlay.clampToScreen() })
-                    onClicked: {
-                        if (!moved)
-                            desktopChatOverlay.expandFromBubble()
-                    }
+                }
+
+                TapHandler {
+                    id: bubbleTapHandler
+                    acceptedButtons: Qt.LeftButton
+                    onTapped: desktopChatOverlay.expandFromBubble()
                 }
             }
 

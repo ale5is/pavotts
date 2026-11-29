@@ -147,7 +147,7 @@ ApplicationWindow {
                                         font.bold: true
                                     }
                                 }
-                                Label { text: modelData.name; color: "white"; font.bold: true; font.pixelSize: 12; elide: Text.ElideRight; Layout.fillWidth: true }
+                                Label { text: modelData.name; color: "white"; font.bold: true; font.pixelSize: Math.max(10, chat.overlayFontSize - 1); elide: Text.ElideRight; Layout.fillWidth: true }
                                 Label { text: modelData.time; color: "#8194aa"; font.pixelSize: 9 }
                             }
                             Label {
@@ -158,7 +158,7 @@ ApplicationWindow {
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 4
                                 elide: Text.ElideRight
-                                font.pixelSize: 13
+                                font.pixelSize: chat.overlayFontSize
                             }
                         }
                     }
@@ -460,6 +460,20 @@ ApplicationWindow {
                                     checked: chat.overlayEnabled
                                     onToggled: chat.setOverlayEnabled(checked)
                                 }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Label { text: "Tamaño del texto"; color: "#cbd6e5"; font.pixelSize: 11 }
+                                Slider {
+                                    Layout.fillWidth: true
+                                    from: 10
+                                    to: 28
+                                    stepSize: 1
+                                    snapMode: Slider.SnapAlways
+                                    value: chat.overlayFontSize
+                                    onMoved: chat.overlayFontSize = Math.round(value)
+                                }
+                                Label { text: chat.overlayFontSize + " px"; color: "white"; Layout.minimumWidth: 42; horizontalAlignment: Text.AlignRight }
                             }
                             Label {
                                 Layout.fillWidth: true

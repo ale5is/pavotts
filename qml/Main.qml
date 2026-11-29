@@ -64,26 +64,69 @@ ApplicationWindow {
 
     Window {
         id: desktopChatOverlay
+        property bool expanded: false
         visible: Qt.platform.os !== "android" && chat.overlayEnabled
-        width: 460
-        height: 430
-        x: Screen.width - width - 28
-        y: 72
+        width: expanded ? 390 : 68
+        height: expanded ? 470 : 68
+        x: Screen.width - width - 24
+        y: 84
         color: "transparent"
         title: "PavoTTS — Chat flotante"
         flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
 
+        onActiveChanged: {
+            if (!active && expanded)
+                expanded = false
+        }
+
         Rectangle {
             anchors.fill: parent
-            radius: 14
-            color: "#ed101925"
-            border.color: "#43536a"
+            radius: desktopChatOverlay.expanded ? 16 : width / 2
+            color: desktopChatOverlay.expanded ? "#ed101925" : "#ed2388e8"
+            border.color: desktopChatOverlay.expanded ? "#43536a" : "#8cc8ff"
             border.width: 1
+
+            Behavior on radius { NumberAnimation { duration: 140 } }
+
+            Item {
+                anchors.fill: parent
+                visible: !desktopChatOverlay.expanded
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "P"
+                    color: "white"
+                    font.bold: true
+                    font.pixelSize: 30
+                }
+
+                Rectangle {
+                    width: 13
+                    height: 13
+                    radius: 7
+                    color: chat.connected ? "#50e3a4" : "#ffc078"
+                    border.color: "#142033"
+                    border.width: 2
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        desktopChatOverlay.expanded = true
+                        desktopChatOverlay.show()
+                        desktopChatOverlay.raise()
+                        desktopChatOverlay.requestActivate()
+                    }
+                }
+            }
 
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 12
                 spacing: 9
+                visible: desktopChatOverlay.expanded
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -92,7 +135,7 @@ ApplicationWindow {
                     Rectangle {
                         width: 28
                         height: 28
-                        radius: 8
+                        radius: 9
                         color: "#2388e8"
                         Text { anchors.centerIn: parent; text: "P"; color: "white"; font.bold: true }
                     }
@@ -103,9 +146,9 @@ ApplicationWindow {
                     }
                     Item { Layout.fillWidth: true }
                     ToolButton {
-                        text: "×"
-                        font.pixelSize: 20
-                        onClicked: chat.setOverlayEnabled(false)
+                        text: "—"
+                        font.pixelSize: 19
+                        onClicked: desktopChatOverlay.expanded = false
                     }
                 }
 
@@ -117,7 +160,7 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     clip: true
                     spacing: 7
-                    model: chat.messages.slice(-5)
+                    model: chat.messages.slice(-8)
                     delegate: Rectangle {
                         required property var modelData
                         width: ListView.view.width
@@ -167,20 +210,53 @@ ApplicationWindow {
 
                 Label {
                     Layout.fillWidth: true
-                    text: chat.messages.length === 0 ? "Los mensajes aparecerán acá cuando conectes tus canales." : "Mostrando los últimos mensajes recibidos"
+                    text: chat.messages.length === 0 ? "Los mensajes aparecerán acá cuando conectes tus canales." : "Hacé clic fuera para volver a la burbuja."
                     color: "#8295ad"
                     font.pixelSize: 10
                 }
             }
+        }
+    }
 
-            MouseArea {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.rightMargin: 48
-                anchors.top: parent.top
-                height: 48
-                acceptedButtons: Qt.LeftButton
-                onPressed: desktopChatOverlay.startSystemMove()
+    Window {
+        id: desktopTicker
+        visible: Qt.platform.os !== "android" && chat.tickerEnabled
+        x: 0
+        y: 0
+        width: Screen.width
+        height: 42
+        color: "transparent"
+        title: "PavoTTS — Mensajes en línea"
+        flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+
+        Rectangle {
+            anchors.fill: parent
+            color: "#ed101925"
+            border.color: "#43536a"
+            radius: 8
+            clip: true
+
+            Text {
+                id: tickerText
+                y: (parent.height - height) / 2
+                text: chat.messages.length > 0
+                      ? chat.messages[chat.messages.length - 1].platform + "  ·  " + chat.messages[chat.messages.length - 1].name + ": " + chat.messages[chat.messages.length - 1].text
+                      : "PavoTTS  ·  esperando mensajes..."
+                color: "white"
+                font.pixelSize: 17
+                font.bold: true
+                onTextChanged: tickerAnimation.restart()
+
+                NumberAnimation {
+                    id: tickerAnimation
+                    target: tickerText
+                    property: "x"
+                    from: desktopTicker.width
+                    to: -tickerText.width
+                    duration: Math.max(9000, tickerText.width * 32)
+                    loops: Animation.Infinite
+                    running: desktopTicker.visible
+                }
             }
         }
     }

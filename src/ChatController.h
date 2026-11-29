@@ -78,6 +78,7 @@ public:
     Q_INVOKABLE void testTts();
     Q_INVOKABLE void setOverlayEnabled(bool enabled);
     Q_INVOKABLE void setTickerEnabled(bool enabled);
+    Q_INVOKABLE void keepWindowOnTop(QObject *windowObject);
     Q_INVOKABLE void clearChat();
     Q_INVOKABLE void addBlacklist(const QString &name);
     Q_INVOKABLE void removeBlacklist(const QString &name);

@@ -66,13 +66,19 @@ ApplicationWindow {
         id: desktopChatOverlay
         property bool expanded: false
         visible: Qt.platform.os !== "android" && chat.overlayEnabled
+        transientParent: null
         width: expanded ? 390 : 68
         height: expanded ? 470 : 68
         x: Screen.width - width - 24
         y: 84
         color: "transparent"
         title: "PavoTTS — Chat flotante"
-        flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+        flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+
+        onVisibleChanged: {
+            if (visible)
+                Qt.callLater(function() { chat.keepWindowOnTop(desktopChatOverlay) })
+        }
 
         onActiveChanged: {
             if (!active && expanded)
@@ -264,13 +270,18 @@ ApplicationWindow {
     Window {
         id: desktopTicker
         visible: Qt.platform.os !== "android" && chat.tickerEnabled
+        transientParent: null
         x: 0
         y: 0
         width: Screen.width
         height: 42
         color: "transparent"
         title: "PavoTTS — Mensajes en línea"
-        flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+        flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+        onVisibleChanged: {
+            if (visible)
+                Qt.callLater(function() { chat.keepWindowOnTop(desktopTicker) })
+        }
 
         Rectangle {
             anchors.fill: parent

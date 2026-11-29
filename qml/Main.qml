@@ -304,6 +304,31 @@ ApplicationWindow {
                 id: tickerMessages
             }
 
+            function pruneExpiredTickerMessages() {
+                const cutoff = Date.now() - chat.tickerMessageDurationSeconds * 1000
+                for (let i = tickerMessages.count - 1; i >= 0; --i) {
+                    if (tickerMessages.get(i).createdAt <= cutoff)
+                        tickerMessages.remove(i)
+                }
+            }
+
+            Timer {
+                interval: 250
+                repeat: true
+                running: desktopTicker.visible && tickerMessages.count > 0
+                onTriggered: pruneExpiredTickerMessages()
+            }
+
+            Component.onCompleted: {
+                for (let i = 0; i < chat.messages.length; ++i) {
+                    const message = chat.messages[i]
+                    tickerMessages.append({
+                        displayText: message.platform + "  ·  " + message.name + ": " + message.text,
+                        createdAt: Date.now()
+                    })
+                }
+            }
+
             Connections {
                 target: chat
                 function onMessagesChanged() {
@@ -311,7 +336,8 @@ ApplicationWindow {
                         return
                     const message = chat.messages[chat.messages.length - 1]
                     tickerMessages.append({
-                        displayText: message.platform + "  ·  " + message.name + ": " + message.text
+                        displayText: message.platform + "  ·  " + message.name + ": " + message.text,
+                        createdAt: Date.now()
                     })
                     while (tickerMessages.count > 30)
                         tickerMessages.remove(0)
@@ -341,16 +367,6 @@ ApplicationWindow {
                         color: "white"
                         font.pixelSize: 17
                         font.bold: true
-                    }
-                    Timer {
-                        interval: chat.tickerMessageDurationSeconds * 1000
-                        running: desktopTicker.visible
-                        repeat: false
-                        onTriggered: {
-                            const row = index
-                            if (row >= 0 && row < tickerMessages.count)
-                                tickerMessages.remove(row)
-                        }
                     }
                 }
             }

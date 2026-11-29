@@ -735,9 +735,6 @@ void ChatController::setTickerEnabled(bool enabled)
     m_tickerEnabled = enabled;
 #ifdef Q_OS_ANDROID
     updateAndroidTickerEnabled(enabled);
-#else
-    if (enabled)
-        setStatus(QStringLiteral("Cinta"), QStringLiteral("La cinta flotante solo está disponible en Android."));
 #endif
     emit settingsChanged();
     saveSettings();

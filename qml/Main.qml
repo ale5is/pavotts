@@ -309,7 +309,7 @@ ApplicationWindow {
                     displayText: message.platform + "  ·  " + message.name + ": " + message.text
                 })
                 while (tickerMessages.count > 100)
-                    tickerMessages.remove(0)
+                    tickerMessages.remove(1)
             }
 
             Component.onCompleted: {

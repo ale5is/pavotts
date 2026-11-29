@@ -300,29 +300,58 @@ ApplicationWindow {
             radius: 8
             clip: true
 
-            Text {
-                id: tickerText
-                y: (parent.height - height) / 2
-                text: chat.messages.length > 0
-                      ? chat.messages[chat.messages.length - 1].platform + "  ·  " + chat.messages[chat.messages.length - 1].name + ": " + chat.messages[chat.messages.length - 1].text
-                      : "PavoTTS  ·  esperando mensajes..."
-                color: "white"
-                font.pixelSize: 17
-                font.bold: true
-                width: implicitWidth
-                height: implicitHeight
-                onTextChanged: tickerAnimation.restart()
+            ListModel {
+                id: tickerMessages
+            }
 
-                NumberAnimation {
-                    id: tickerAnimation
-                    target: tickerText
-                    property: "x"
-                    from: desktopTicker.width
-                    to: -tickerText.width
-                    duration: Math.max(9000, tickerText.width * 32)
-                    loops: Animation.Infinite
-                    running: desktopTicker.visible
-                    onRunningChanged: if (running) restart()
+            Connections {
+                target: chat
+                function onMessagesChanged() {
+                    if (chat.messages.length === 0)
+                        return
+                    const message = chat.messages[chat.messages.length - 1]
+                    tickerMessages.append({
+                        displayText: message.platform + "  ·  " + message.name + ": " + message.text
+                    })
+                    while (tickerMessages.count > 30)
+                        tickerMessages.remove(0)
+                }
+            }
+
+            ListView {
+                id: tickerList
+                anchors.left: parent.left
+                anchors.leftMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 24
+                height: parent.height
+                orientation: ListView.Horizontal
+                spacing: 28
+                clip: true
+                interactive: false
+                model: tickerMessages
+                delegate: Item {
+                    required property string displayText
+                    width: tickerLabel.implicitWidth
+                    height: tickerList.height
+                    Label {
+                        id: tickerLabel
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: displayText
+                        color: "white"
+                        font.pixelSize: 17
+                        font.bold: true
+                    }
+                    Timer {
+                        interval: chat.tickerMessageDurationSeconds * 1000
+                        running: desktopTicker.visible
+                        repeat: false
+                        onTriggered: {
+                            const row = index
+                            if (row >= 0 && row < tickerMessages.count)
+                                tickerMessages.remove(row)
+                        }
+                    }
                 }
             }
         }
@@ -423,20 +452,47 @@ ApplicationWindow {
                 checkable: true
                 checked: settingsPage
                 onClicked: settingsPage = true
+                palette.button: "#1b293a"
+                palette.buttonText: "#f0f5fc"
+                background: Rectangle {
+                    radius: 9
+                    color: "#1b293a"
+                    border.color: parent.checked ? "#2388e8" : "#34465d"
+                    border.width: parent.checked ? 2 : 1
+                }
+                contentItem: Text {
+                    text: parent.text
+                    color: "#f0f5fc"
+                    font.pixelSize: 14
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
             }
             Button {
                 text: "☰  Chat en vivo"
                 checkable: true
                 checked: !settingsPage
                 onClicked: settingsPage = false
+                palette.button: "#1b293a"
+                palette.buttonText: "#f0f5fc"
+                background: Rectangle {
+                    radius: 9
+                    color: "#1b293a"
+                    border.color: parent.checked ? "#2388e8" : "#34465d"
+                    border.width: parent.checked ? 2 : 1
+                }
+                contentItem: Text {
+                    text: parent.text
+                    color: "#f0f5fc"
+                    font.pixelSize: 14
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
             }
             Item { Layout.fillWidth: true }
             RowLayout {
                 visible: !compact
                 spacing: 3
-                Button { text: "720p"; onClicked: { window.showNormal(); window.width = 1280; window.height = 720 } }
-                Button { text: "900p"; onClicked: { window.showNormal(); window.width = 1600; window.height = 900 } }
-                Button { text: "1080p"; onClicked: { window.showNormal(); window.width = 1920; window.height = 1080 } }
                 Button { text: "−"; onClicked: window.showMinimized() }
                 Button { text: "□"; onClicked: window.visibility === Window.Maximized ? window.showNormal() : window.showMaximized() }
                 Button { text: "⛶"; onClicked: window.visibility === Window.FullScreen ? window.showNormal() : window.showFullScreen() }
@@ -589,9 +645,28 @@ ApplicationWindow {
                                     onToggled: chat.setTickerEnabled(checked)
                                 }
                             }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Label { text: "Tiempo visible por mensaje"; color: "#cbd6e5"; font.pixelSize: 11 }
+                                Slider {
+                                    Layout.fillWidth: true
+                                    from: 3
+                                    to: 60
+                                    stepSize: 1
+                                    snapMode: Slider.SnapAlways
+                                    value: chat.tickerMessageDurationSeconds
+                                    onMoved: chat.tickerMessageDurationSeconds = Math.round(value)
+                                }
+                                Label {
+                                    text: chat.tickerMessageDurationSeconds + " s"
+                                    color: "white"
+                                    Layout.minimumWidth: 42
+                                    horizontalAlignment: Text.AlignRight
+                                }
+                            }
                             Label {
                                 Layout.fillWidth: true
-                                text: "La cinta es independiente de la burbuja: queda fija arriba y desplaza cada mensaje completo de forma continua. Si todavía no llegan mensajes, muestra «PavoTTS · esperando mensajes»."
+                                text: "La cinta queda fija arriba y muestra los mensajes desde la izquierda, uno detrás de otro. Cada mensaje desaparece después del tiempo configurado."
                                 color: "#91a4bd"
                                 font.pixelSize: 10
                                 wrapMode: Text.Wrap

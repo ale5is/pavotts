@@ -9,6 +9,13 @@
 #include <QStandardPaths>
 #include <QUrl>
 #include <QUrlQuery>
+#include <QWindow>
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 #include <QDateTime>
 #include <QRandomGenerator>
 #include <QSslError>
@@ -720,6 +727,23 @@ void ChatController::setOverlayFontSize(int size)
     emit settingsChanged();
     saveSettings();
 }
+void ChatController::keepWindowOnTop(QObject *windowObject)
+{
+    auto *window = qobject_cast<QWindow *>(windowObject);
+    if (!window)
+        return;
+
+    window->setFlag(Qt::WindowStaysOnTopHint, true);
+    window->raise();
+#ifdef Q_OS_WIN
+    const HWND handle = reinterpret_cast<HWND>(window->winId());
+    if (handle) {
+        SetWindowPos(handle, HWND_TOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    }
+#endif
+}
+
 void ChatController::setOverlayEnabled(bool enabled)
 {
     m_overlayEnabled = enabled;

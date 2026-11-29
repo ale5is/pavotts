@@ -304,29 +304,17 @@ ApplicationWindow {
                 id: tickerMessages
             }
 
-            function pruneExpiredTickerMessages() {
-                const cutoff = Date.now() - chat.tickerMessageDurationSeconds * 1000
-                for (let i = tickerMessages.count - 1; i >= 0; --i) {
-                    if (tickerMessages.get(i).createdAt <= cutoff)
-                        tickerMessages.remove(i)
-                }
-            }
-
-            Timer {
-                interval: 250
-                repeat: true
-                running: desktopTicker.visible && tickerMessages.count > 0
-                onTriggered: pruneExpiredTickerMessages()
+            function enqueueTickerMessage(message) {
+                tickerMessages.append({
+                    displayText: message.platform + "  ·  " + message.name + ": " + message.text
+                })
+                while (tickerMessages.count > 100)
+                    tickerMessages.remove(0)
             }
 
             Component.onCompleted: {
-                for (let i = 0; i < chat.messages.length; ++i) {
-                    const message = chat.messages[i]
-                    tickerMessages.append({
-                        displayText: message.platform + "  ·  " + message.name + ": " + message.text,
-                        createdAt: Date.now()
-                    })
-                }
+                for (let i = 0; i < chat.messages.length; ++i)
+                    enqueueTickerMessage(chat.messages[i])
             }
 
             Connections {
@@ -334,39 +322,45 @@ ApplicationWindow {
                 function onMessagesChanged() {
                     if (chat.messages.length === 0)
                         return
-                    const message = chat.messages[chat.messages.length - 1]
-                    tickerMessages.append({
-                        displayText: message.platform + "  ·  " + message.name + ": " + message.text,
-                        createdAt: Date.now()
-                    })
-                    while (tickerMessages.count > 30)
-                        tickerMessages.remove(0)
+                    enqueueTickerMessage(chat.messages[chat.messages.length - 1])
                 }
             }
 
-            ListView {
-                id: tickerList
-                anchors.left: parent.left
-                anchors.leftMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 24
-                height: parent.height
-                orientation: ListView.Horizontal
-                spacing: 28
+            Item {
+                id: tickerViewport
+                anchors.fill: parent
                 clip: true
-                interactive: false
-                model: tickerMessages
-                delegate: Item {
-                    required property string displayText
-                    width: tickerLabel.implicitWidth
-                    height: tickerList.height
-                    Label {
-                        id: tickerLabel
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: displayText
-                        color: "white"
-                        font.pixelSize: 17
-                        font.bold: true
+
+                Text {
+                    id: tickerText
+                    y: (parent.height - height) / 2
+                    text: tickerMessages.count > 0 ? tickerMessages.get(0).displayText : ""
+                    color: "white"
+                    font.pixelSize: 17
+                    font.bold: true
+                    width: implicitWidth
+                    height: implicitHeight
+                    visible: tickerMessages.count > 0
+
+                    NumberAnimation {
+                        id: tickerAnimation
+                        target: tickerText
+                        property: "x"
+                        from: tickerViewport.width
+                        to: -tickerText.width
+                        duration: Math.max(3000, chat.tickerMessageDurationSeconds * 1000)
+                        running: desktopTicker.visible && tickerMessages.count > 0
+                        onFinished: {
+                            if (tickerMessages.count > 0)
+                                tickerMessages.remove(0)
+                            if (tickerMessages.count > 0)
+                                Qt.callLater(function() { tickerAnimation.restart() })
+                        }
+                    }
+
+                    onTextChanged: {
+                        if (tickerMessages.count > 0)
+                            Qt.callLater(function() { tickerAnimation.restart() })
                     }
                 }
             }
@@ -682,7 +676,7 @@ ApplicationWindow {
                             }
                             Label {
                                 Layout.fillWidth: true
-                                text: "La cinta queda fija arriba y muestra los mensajes desde la izquierda, uno detrás de otro. Cada mensaje desaparece después del tiempo configurado."
+                                text: "La cinta muestra un mensaje por vez: entra desde la derecha, cruza hacia la izquierda y se elimina al salir. Después comienza el siguiente, sin repetir mensajes."
                                 color: "#91a4bd"
                                 font.pixelSize: 10
                                 wrapMode: Text.Wrap

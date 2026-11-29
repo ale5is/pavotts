@@ -65,15 +65,43 @@ ApplicationWindow {
     Window {
         id: desktopChatOverlay
         property bool expanded: false
+        property real savedBubbleX: Screen.width - 92
+        property real savedBubbleY: 84
         visible: Qt.platform.os !== "android" && chat.overlayEnabled
         transientParent: null
         width: expanded ? 390 : 68
         height: expanded ? 470 : 68
-        x: Screen.width - width - 24
-        y: 84
+        x: savedBubbleX
+        y: savedBubbleY
         color: "transparent"
         title: "PavoTTS — Chat flotante"
         flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+
+        function clampToScreen() {
+            x = Math.max(0, Math.min(Screen.width - width, x))
+            y = Math.max(0, Math.min(Screen.height - height, y))
+        }
+
+        function expandFromBubble() {
+            if (expanded)
+                return
+            savedBubbleX = x
+            savedBubbleY = y
+            expanded = true
+            x = Math.max(0, Math.min(Screen.width - width, savedBubbleX + 68 - width))
+            y = Math.max(0, Math.min(Screen.height - height, savedBubbleY))
+            show()
+            raise()
+            requestActivate()
+        }
+
+        function collapseToBubble() {
+            if (!expanded)
+                return
+            expanded = false
+            x = Math.max(0, Math.min(Screen.width - 68, savedBubbleX))
+            y = Math.max(0, Math.min(Screen.height - 68, savedBubbleY))
+        }
 
         onVisibleChanged: {
             if (visible)
@@ -82,7 +110,7 @@ ApplicationWindow {
 
         onActiveChanged: {
             if (!active && expanded)
-                expanded = false
+                collapseToBubble()
         }
 
         Rectangle {
@@ -121,35 +149,21 @@ ApplicationWindow {
                     anchors.fill: parent
                     property real pressMouseX: 0
                     property real pressMouseY: 0
-                    property real windowStartX: 0
-                    property real windowStartY: 0
                     property bool moved: false
                     onPressed: function(mouse) {
                         pressMouseX = mouse.x
                         pressMouseY = mouse.y
-                        windowStartX = desktopChatOverlay.x
-                        windowStartY = desktopChatOverlay.y
                         moved = false
+                        chat.startWindowSystemMove(desktopChatOverlay)
                     }
                     onPositionChanged: function(mouse) {
-                        if (!pressed)
-                            return
-                        var dx = mouse.x - pressMouseX
-                        var dy = mouse.y - pressMouseY
-                        if (Math.abs(dx) + Math.abs(dy) > 3)
+                        if (pressed && Math.abs(mouse.x - pressMouseX) + Math.abs(mouse.y - pressMouseY) > 5)
                             moved = true
-                        if (moved) {
-                            desktopChatOverlay.x = Math.max(0, Math.min(Screen.width - desktopChatOverlay.width, windowStartX + dx))
-                            desktopChatOverlay.y = Math.max(0, Math.min(Screen.height - desktopChatOverlay.height, windowStartY + dy))
-                        }
                     }
+                    onReleased: Qt.callLater(function() { desktopChatOverlay.clampToScreen() })
                     onClicked: {
-                        if (moved)
-                            return
-                        desktopChatOverlay.expanded = true
-                        desktopChatOverlay.show()
-                        desktopChatOverlay.raise()
-                        desktopChatOverlay.requestActivate()
+                        if (!moved)
+                            desktopChatOverlay.expandFromBubble()
                     }
                 }
             }
@@ -180,23 +194,20 @@ ApplicationWindow {
                     ToolButton {
                         text: "—"
                         font.pixelSize: 19
-                        onClicked: desktopChatOverlay.expanded = false
+                        onClicked: desktopChatOverlay.collapseToBubble()
                     }
                     DragHandler {
                         target: null
-                        property real previousX: 0
-                        property real previousY: 0
                         onActiveChanged: {
-                            previousX = 0
-                            previousY = 0
-                        }
-                        onTranslationChanged: {
-                            var dx = translation.x - previousX
-                            var dy = translation.y - previousY
-                            desktopChatOverlay.x = Math.max(0, Math.min(Screen.width - desktopChatOverlay.width, desktopChatOverlay.x + dx))
-                            desktopChatOverlay.y = Math.max(0, Math.min(Screen.height - desktopChatOverlay.height, desktopChatOverlay.y + dy))
-                            previousX = translation.x
-                            previousY = translation.y
+                            if (active) {
+                                chat.startWindowSystemMove(desktopChatOverlay)
+                            } else {
+                                Qt.callLater(function() {
+                                    desktopChatOverlay.clampToScreen()
+                                    desktopChatOverlay.savedBubbleX = Math.max(0, Math.min(Screen.width - 68, desktopChatOverlay.x + desktopChatOverlay.width - 68))
+                                    desktopChatOverlay.savedBubbleY = Math.max(0, Math.min(Screen.height - 68, desktopChatOverlay.y))
+                                })
+                            }
                         }
                     }
                 }
@@ -277,7 +288,7 @@ ApplicationWindow {
         height: 42
         color: "transparent"
         title: "PavoTTS — Mensajes en línea"
-        flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+        flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
         onVisibleChanged: {
             if (visible)
                 Qt.callLater(function() { chat.keepWindowOnTop(desktopTicker) })

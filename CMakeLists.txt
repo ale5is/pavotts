@@ -20,6 +20,7 @@ qt_add_executable(PavoTTSNative src/main.cpp src/ChatController.h src/ChatContro
 option(PAVOTTS_WINDOWS_GUI_SUBSYSTEM "Build the Windows app without a console window" ON)
 if(WIN32)
     set_target_properties(PavoTTSNative PROPERTIES WIN32_EXECUTABLE "${PAVOTTS_WINDOWS_GUI_SUBSYSTEM}")
+    target_link_libraries(PavoTTSNative PRIVATE user32)
 endif()
 qt_policy(SET QTP0001 NEW)
 qt_policy(SET QTP0002 NEW)

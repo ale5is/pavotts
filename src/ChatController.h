@@ -36,6 +36,7 @@ class ChatController final : public QObject
     Q_PROPERTY(bool ttsEnabled READ ttsEnabled WRITE setTtsEnabled NOTIFY settingsChanged)
     Q_PROPERTY(bool overlayEnabled READ overlayEnabled NOTIFY settingsChanged)
     Q_PROPERTY(bool tickerEnabled READ tickerEnabled NOTIFY settingsChanged)
+    Q_PROPERTY(int overlayFontSize READ overlayFontSize WRITE setOverlayFontSize NOTIFY settingsChanged)
     Q_PROPERTY(int queuedSpeech READ queuedSpeech NOTIFY speakingChanged)
 public:
     explicit ChatController(QObject *parent = nullptr);
@@ -59,6 +60,7 @@ public:
     bool ttsEnabled() const;
     bool overlayEnabled() const;
     bool tickerEnabled() const;
+    int overlayFontSize() const;
     int queuedSpeech() const;
     void setTwitchChannel(const QString &v);
     void setYoutubeChannel(const QString &v);
@@ -68,6 +70,7 @@ public:
     void setCharacter(const QString &v);
     void setCommandPrefix(const QString &v);
     void setVolume(double v);
+    void setOverlayFontSize(int size);
     void setTtsEnabled(bool enabled);
     Q_INVOKABLE void connectAll();
     Q_INVOKABLE void disconnectAll();
@@ -119,6 +122,7 @@ private:
     QString m_twitchChannel, m_youtubeChannel, m_kickChannel, m_sessionId;
     QString m_voice = QStringLiteral("es_002"), m_character, m_commandPrefix;
     double m_volume = 1.0;
+    int m_overlayFontSize = 13;
     QSet<QString> m_blacklist;
     QNetworkAccessManager m_network;
     QPointer<QWebSocket> m_twitchSocket, m_kickSocket;

@@ -693,6 +693,7 @@ bool ChatController::speaking() const { return m_speaking; }
 bool ChatController::ttsEnabled() const { return m_ttsEnabled; }
 bool ChatController::overlayEnabled() const { return m_overlayEnabled; }
 bool ChatController::tickerEnabled() const { return m_tickerEnabled; }
+int ChatController::overlayFontSize() const { return m_overlayFontSize; }
 int ChatController::queuedSpeech() const { return m_speechQueue.size(); }
 
 QString ChatController::blacklistText() const
@@ -710,6 +711,15 @@ void ChatController::setVoice(const QString &v) { if (m_voice != v) { m_voice = 
 void ChatController::setCharacter(const QString &v) { if (m_character != v) { m_character = v; emit settingsChanged(); } }
 void ChatController::setCommandPrefix(const QString &v) { if (m_commandPrefix != v) { m_commandPrefix = v; emit settingsChanged(); } }
 void ChatController::setVolume(double v) { m_volume = qBound(0.0, v, 1.0); m_audioOutput.setVolume(m_volume); emit settingsChanged(); }
+void ChatController::setOverlayFontSize(int size)
+{
+    const int bounded = qBound(10, size, 28);
+    if (m_overlayFontSize == bounded)
+        return;
+    m_overlayFontSize = bounded;
+    emit settingsChanged();
+    saveSettings();
+}
 void ChatController::setOverlayEnabled(bool enabled)
 {
     m_overlayEnabled = enabled;
@@ -783,6 +793,7 @@ void ChatController::loadSettings()
     m_ttsEnabled = o.value("ttsEnabled").toBool(false);
     m_overlayEnabled = o.value("overlayEnabled").toBool(false);
     m_tickerEnabled = o.value("tickerEnabled").toBool(false);
+    m_overlayFontSize = qBound(10, o.value("overlayFontSize").toInt(13), 28);
     const QStringList blocked = o.value("blacklist").toString().split(',', Qt::SkipEmptyParts);
     for (const QString &name : blocked)
         m_blacklist.insert(name.trimmed().toCaseFolded());
@@ -804,6 +815,7 @@ void ChatController::saveSettings()
     o.insert("ttsEnabled", m_ttsEnabled);
     o.insert("overlayEnabled", m_overlayEnabled);
     o.insert("tickerEnabled", m_tickerEnabled);
+    o.insert("overlayFontSize", m_overlayFontSize);
     o.insert("blacklist", blacklistText().replace('\n', ','));
     QString configPath;
 #ifdef Q_OS_ANDROID

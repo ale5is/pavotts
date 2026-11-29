@@ -5,7 +5,7 @@ import QtQuick.Window
 
 ApplicationWindow {
     id: window
-    Component.onCompleted: { chat.setOverlayEnabled(chat.overlayEnabled); chat.setTickerEnabled(chat.tickerEnabled); chat.setTtsEnabled(chat.ttsEnabled); if (chat.overlayEnabled && Qt.platform.os !== "android") Qt.callLater(function() { window.showMinimized() }) }
+    Component.onCompleted: { chat.setOverlayEnabled(chat.overlayEnabled); chat.setTickerEnabled(chat.tickerEnabled); chat.setTtsEnabled(chat.ttsEnabled) }
     width: 1280
     height: 720
     minimumWidth: 360
@@ -150,6 +150,13 @@ ApplicationWindow {
                         font.pixelSize: 19
                         onClicked: desktopChatOverlay.expanded = false
                     }
+                    DragHandler {
+                        target: desktopChatOverlay
+                        xAxis.minimum: 0
+                        xAxis.maximum: Math.max(0, Screen.width - desktopChatOverlay.width)
+                        yAxis.minimum: 0
+                        yAxis.maximum: Math.max(0, Screen.height - desktopChatOverlay.height)
+                    }
                 }
 
                 Rectangle { Layout.fillWidth: true; height: 1; color: "#344256" }
@@ -245,6 +252,8 @@ ApplicationWindow {
                 color: "white"
                 font.pixelSize: 17
                 font.bold: true
+                width: implicitWidth
+                height: implicitHeight
                 onTextChanged: tickerAnimation.restart()
 
                 NumberAnimation {
@@ -256,6 +265,7 @@ ApplicationWindow {
                     duration: Math.max(9000, tickerText.width * 32)
                     loops: Animation.Infinite
                     running: desktopTicker.visible
+                    onRunningChanged: if (running) restart()
                 }
             }
         }
@@ -534,7 +544,7 @@ ApplicationWindow {
                                 Switch {
                                     text: chat.overlayEnabled ? "Burbuja flotante activada" : "Activar burbuja flotante"
                                     checked: chat.overlayEnabled
-                                    onToggled: { chat.setOverlayEnabled(checked); if (checked && Qt.platform.os !== "android") Qt.callLater(function() { window.showMinimized() }) }
+                                    onToggled: chat.setOverlayEnabled(checked)
                                 }
                             }
                             RowLayout {

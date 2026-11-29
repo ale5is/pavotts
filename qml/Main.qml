@@ -113,7 +113,33 @@ ApplicationWindow {
 
                 MouseArea {
                     anchors.fill: parent
+                    property real pressMouseX: 0
+                    property real pressMouseY: 0
+                    property real windowStartX: 0
+                    property real windowStartY: 0
+                    property bool moved: false
+                    onPressed: function(mouse) {
+                        pressMouseX = mouse.x
+                        pressMouseY = mouse.y
+                        windowStartX = desktopChatOverlay.x
+                        windowStartY = desktopChatOverlay.y
+                        moved = false
+                    }
+                    onPositionChanged: function(mouse) {
+                        if (!pressed)
+                            return
+                        var dx = mouse.x - pressMouseX
+                        var dy = mouse.y - pressMouseY
+                        if (Math.abs(dx) + Math.abs(dy) > 3)
+                            moved = true
+                        if (moved) {
+                            desktopChatOverlay.x = Math.max(0, Math.min(Screen.width - desktopChatOverlay.width, windowStartX + dx))
+                            desktopChatOverlay.y = Math.max(0, Math.min(Screen.height - desktopChatOverlay.height, windowStartY + dy))
+                        }
+                    }
                     onClicked: {
+                        if (moved)
+                            return
                         desktopChatOverlay.expanded = true
                         desktopChatOverlay.show()
                         desktopChatOverlay.raise()
@@ -151,11 +177,21 @@ ApplicationWindow {
                         onClicked: desktopChatOverlay.expanded = false
                     }
                     DragHandler {
-                        target: desktopChatOverlay
-                        xAxis.minimum: 0
-                        xAxis.maximum: Math.max(0, Screen.width - desktopChatOverlay.width)
-                        yAxis.minimum: 0
-                        yAxis.maximum: Math.max(0, Screen.height - desktopChatOverlay.height)
+                        target: null
+                        property real previousX: 0
+                        property real previousY: 0
+                        onActiveChanged: {
+                            previousX = 0
+                            previousY = 0
+                        }
+                        onTranslationChanged: {
+                            var dx = translation.x - previousX
+                            var dy = translation.y - previousY
+                            desktopChatOverlay.x = Math.max(0, Math.min(Screen.width - desktopChatOverlay.width, desktopChatOverlay.x + dx))
+                            desktopChatOverlay.y = Math.max(0, Math.min(Screen.height - desktopChatOverlay.height, desktopChatOverlay.y + dy))
+                            previousX = translation.x
+                            previousY = translation.y
+                        }
                     }
                 }
 

@@ -62,6 +62,128 @@ ApplicationWindow {
         onTriggered: window.keepFocusedFieldVisible()
     }
 
+    Window {
+        id: desktopChatOverlay
+        visible: Qt.platform.os !== "android" && chat.overlayEnabled
+        width: 460
+        height: 430
+        x: Screen.width - width - 28
+        y: 72
+        color: "transparent"
+        title: "PavoTTS — Chat flotante"
+        flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 14
+            color: "#ed101925"
+            border.color: "#43536a"
+            border.width: 1
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 9
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Rectangle {
+                        width: 28
+                        height: 28
+                        radius: 8
+                        color: "#2388e8"
+                        Text { anchors.centerIn: parent; text: "P"; color: "white"; font.bold: true }
+                    }
+                    ColumnLayout {
+                        spacing: 0
+                        Label { text: "PavoTTS · CHAT EN VIVO"; color: "white"; font.bold: true; font.pixelSize: 12 }
+                        Label { text: chat.connected ? "Conectado" : "Esperando conexión"; color: "#9aacc2"; font.pixelSize: 10 }
+                    }
+                    Item { Layout.fillWidth: true }
+                    ToolButton {
+                        text: "×"
+                        font.pixelSize: 20
+                        onClicked: chat.setOverlayEnabled(false)
+                    }
+                }
+
+                Rectangle { Layout.fillWidth: true; height: 1; color: "#344256" }
+
+                ListView {
+                    id: overlayMessageList
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    spacing: 7
+                    model: chat.messages.slice(-5)
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: ListView.view.width
+                        height: overlayMessageText.implicitHeight + 38
+                        radius: 9
+                        color: "#d91b293a"
+                        border.color: "#33465e"
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 9
+                            spacing: 4
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 7
+                                Rectangle {
+                                    radius: 5
+                                    color: modelData.platform === "Twitch" ? "#39265b" : (modelData.platform === "Kick" ? "#164a35" : "#572b32")
+                                    implicitWidth: overlayPlatform.implicitWidth + 12
+                                    implicitHeight: 21
+                                    Label {
+                                        id: overlayPlatform
+                                        anchors.centerIn: parent
+                                        text: modelData.platform.toUpperCase()
+                                        color: modelData.platform === "Twitch" ? "#d2b7ff" : (modelData.platform === "Kick" ? "#8bf0bd" : "#ffaaaa")
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                    }
+                                }
+                                Label { text: modelData.name; color: "white"; font.bold: true; font.pixelSize: 12; elide: Text.ElideRight; Layout.fillWidth: true }
+                                Label { text: modelData.time; color: "#8194aa"; font.pixelSize: 9 }
+                            }
+                            Label {
+                                id: overlayMessageText
+                                Layout.fillWidth: true
+                                text: modelData.text
+                                color: "#f0f5fc"
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 4
+                                elide: Text.ElideRight
+                                font.pixelSize: 13
+                            }
+                        }
+                    }
+                    onCountChanged: Qt.callLater(function() { overlayMessageList.positionViewAtEnd() })
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    text: chat.messages.length === 0 ? "Los mensajes aparecerán acá cuando conectes tus canales." : "Mostrando los últimos mensajes recibidos"
+                    color: "#8295ad"
+                    font.pixelSize: 10
+                }
+            }
+
+            MouseArea {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: 48
+                acceptedButtons: Qt.LeftButton
+                onPressed: desktopChatOverlay.startSystemMove()
+            }
+        }
+    }
+
     Connections {
         target: Qt.inputMethod
         function onVisibleChanged() {
@@ -340,7 +462,7 @@ ApplicationWindow {
                             }
                             Label {
                                 Layout.fillWidth: true
-                                text: "La cinta superior no intercepta toques: podés usar la aplicación que queda debajo. La burbuja azul se puede arrastrar; al tocarla, el chat se abre hacia el espacio libre según el lado de la pantalla y el botón × queda junto a la burbuja. Podés mover también la ventana arrastrando su encabezado. Tocar fuera del panel lo cierra sin bloquear la aplicación."
+                                text: Qt.platform.os === "android" ? "En Android, la burbuja y la cinta se muestran sobre otras aplicaciones mediante el permiso de superposición." : "En PC, activa una ventana de chat sin bordes y siempre visible sobre otras ventanas. Arrastrá su encabezado para moverla y usá × para ocultarla. Para verla sobre juegos, usá modo ventana sin bordes; algunos juegos en pantalla completa exclusiva pueden taparla."
                                 color: "#91a4bd"
                                 font.pixelSize: 10
                                 wrapMode: Text.Wrap

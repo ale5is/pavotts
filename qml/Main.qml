@@ -5,7 +5,7 @@ import QtQuick.Window
 
 ApplicationWindow {
     id: window
-    Component.onCompleted: { chat.setOverlayEnabled(chat.overlayEnabled); chat.setTickerEnabled(chat.tickerEnabled); chat.setTtsEnabled(chat.ttsEnabled) }
+    Component.onCompleted: { chat.setOverlayEnabled(chat.overlayEnabled); chat.setTickerEnabled(chat.tickerEnabled); chat.setTtsEnabled(chat.ttsEnabled); if (chat.overlayEnabled && Qt.platform.os !== "android") Qt.callLater(function() { window.showMinimized() }) }
     width: 1280
     height: 720
     minimumWidth: 360
@@ -534,7 +534,7 @@ ApplicationWindow {
                                 Switch {
                                     text: chat.overlayEnabled ? "Burbuja flotante activada" : "Activar burbuja flotante"
                                     checked: chat.overlayEnabled
-                                    onToggled: chat.setOverlayEnabled(checked)
+                                    onToggled: { chat.setOverlayEnabled(checked); if (checked && Qt.platform.os !== "android") Qt.callLater(function() { window.showMinimized() }) }
                                 }
                             }
                             RowLayout {

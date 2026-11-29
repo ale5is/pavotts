@@ -744,6 +744,14 @@ void ChatController::keepWindowOnTop(QObject *windowObject)
 #endif
 }
 
+bool ChatController::startWindowSystemMove(QObject *windowObject)
+{
+    auto *window = qobject_cast<QWindow *>(windowObject);
+    if (!window)
+        return false;
+    return window->startSystemMove();
+}
+
 void ChatController::setOverlayEnabled(bool enabled)
 {
     m_overlayEnabled = enabled;

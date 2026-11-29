@@ -701,6 +701,7 @@ bool ChatController::ttsEnabled() const { return m_ttsEnabled; }
 bool ChatController::overlayEnabled() const { return m_overlayEnabled; }
 bool ChatController::tickerEnabled() const { return m_tickerEnabled; }
 int ChatController::overlayFontSize() const { return m_overlayFontSize; }
+int ChatController::tickerMessageDurationSeconds() const { return m_tickerMessageDurationSeconds; }
 int ChatController::queuedSpeech() const { return m_speechQueue.size(); }
 
 QString ChatController::blacklistText() const
@@ -727,6 +728,16 @@ void ChatController::setOverlayFontSize(int size)
     emit settingsChanged();
     saveSettings();
 }
+void ChatController::setTickerMessageDurationSeconds(int seconds)
+{
+    const int bounded = qBound(3, seconds, 60);
+    if (m_tickerMessageDurationSeconds == bounded)
+        return;
+    m_tickerMessageDurationSeconds = bounded;
+    emit settingsChanged();
+    saveSettings();
+}
+
 void ChatController::keepWindowOnTop(QObject *windowObject)
 {
     auto *window = qobject_cast<QWindow *>(windowObject);
@@ -823,6 +834,7 @@ void ChatController::loadSettings()
     m_overlayEnabled = o.value("overlayEnabled").toBool(false);
     m_tickerEnabled = o.value("tickerEnabled").toBool(false);
     m_overlayFontSize = qBound(10, o.value("overlayFontSize").toInt(13), 28);
+    m_tickerMessageDurationSeconds = qBound(3, o.value("tickerMessageDurationSeconds").toInt(12), 60);
     const QStringList blocked = o.value("blacklist").toString().split(',', Qt::SkipEmptyParts);
     for (const QString &name : blocked)
         m_blacklist.insert(name.trimmed().toCaseFolded());
@@ -845,6 +857,7 @@ void ChatController::saveSettings()
     o.insert("overlayEnabled", m_overlayEnabled);
     o.insert("tickerEnabled", m_tickerEnabled);
     o.insert("overlayFontSize", m_overlayFontSize);
+    o.insert("tickerMessageDurationSeconds", m_tickerMessageDurationSeconds);
     o.insert("blacklist", blacklistText().replace('\n', ','));
     QString configPath;
 #ifdef Q_OS_ANDROID

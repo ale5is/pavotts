@@ -296,21 +296,32 @@ ApplicationWindow {
         height: 42
         // Fondo opaco: evita el parpadeo del escritorio detrás de la ventana
         // transparente mientras el ticker permanece siempre encima.
-        color: "#00000000"
+        color: "transparent"
         title: "PavoTTS — Mensajes en línea"
         flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
         onVisibleChanged: {
-            if (visible)
-                Qt.callLater(function() { tickerPanel.syncTickerHistory() })
+            if (visible) {
+                Qt.callLater(function() {
+                    chat.setTickerBackdrop(desktopTicker, chat.tickerBackgroundOpacity)
+                    tickerPanel.syncTickerHistory()
+                })
+            }
+        }
+
+        Connections {
+            target: chat
+            function onSettingsChanged() {
+                if (desktopTicker.visible)
+                    chat.setTickerBackdrop(desktopTicker, chat.tickerBackgroundOpacity)
+            }
         }
 
         Rectangle {
             id: tickerPanel
             anchors.fill: parent
-            // Mantener el panel completamente opaco para que no transparente
-            // ni haga parpadear las ventanas que quedan debajo.
-            color: Qt.rgba(16 / 255, 25 / 255, 37 / 255, chat.tickerBackgroundOpacity / 100)
-            border.color: Qt.rgba(67 / 255, 83 / 255, 106 / 255, chat.tickerBackgroundOpacity / 100)
+            // Windows compone el fondo translúcido mediante DWM Acrylic.
+            color: "transparent"
+            border.color: "#43536a"
             radius: 8
             clip: true
 

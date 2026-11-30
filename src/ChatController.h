@@ -38,6 +38,7 @@ class ChatController final : public QObject
     Q_PROPERTY(bool tickerEnabled READ tickerEnabled NOTIFY settingsChanged)
     Q_PROPERTY(int overlayFontSize READ overlayFontSize WRITE setOverlayFontSize NOTIFY settingsChanged)
     Q_PROPERTY(int tickerMessageDurationSeconds READ tickerMessageDurationSeconds WRITE setTickerMessageDurationSeconds NOTIFY settingsChanged)
+    Q_PROPERTY(int tickerAnimationDurationMs READ tickerAnimationDurationMs WRITE setTickerAnimationDurationMs NOTIFY settingsChanged)
     Q_PROPERTY(int tickerBackgroundOpacity READ tickerBackgroundOpacity WRITE setTickerBackgroundOpacity NOTIFY settingsChanged)
     Q_PROPERTY(int tickerPosition READ tickerPosition WRITE setTickerPosition NOTIFY settingsChanged)
     Q_PROPERTY(int queuedSpeech READ queuedSpeech NOTIFY speakingChanged)
@@ -65,6 +66,7 @@ public:
     bool tickerEnabled() const;
     int overlayFontSize() const;
     int tickerMessageDurationSeconds() const;
+    int tickerAnimationDurationMs() const;
     int tickerBackgroundOpacity() const;
     int tickerPosition() const;
     int queuedSpeech() const;
@@ -78,6 +80,7 @@ public:
     void setVolume(double v);
     void setOverlayFontSize(int size);
     void setTickerMessageDurationSeconds(int seconds);
+    void setTickerAnimationDurationMs(int milliseconds);
     void setTickerBackgroundOpacity(int opacity);
     void setTickerPosition(int position);
     void setTtsEnabled(bool enabled);
@@ -135,6 +138,7 @@ private:
     double m_volume = 1.0;
     int m_overlayFontSize = 13;
     int m_tickerMessageDurationSeconds = 12;
+    int m_tickerAnimationDurationMs = 3500;
     int m_tickerBackgroundOpacity = 92;
     int m_tickerPosition = 0; // 0 = top, 1 = bottom
     QSet<QString> m_blacklist;

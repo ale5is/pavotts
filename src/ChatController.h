@@ -38,6 +38,7 @@ class ChatController final : public QObject
     Q_PROPERTY(bool tickerEnabled READ tickerEnabled NOTIFY settingsChanged)
     Q_PROPERTY(int overlayFontSize READ overlayFontSize WRITE setOverlayFontSize NOTIFY settingsChanged)
     Q_PROPERTY(int tickerMessageDurationSeconds READ tickerMessageDurationSeconds WRITE setTickerMessageDurationSeconds NOTIFY settingsChanged)
+    Q_PROPERTY(int tickerBackgroundOpacity READ tickerBackgroundOpacity WRITE setTickerBackgroundOpacity NOTIFY settingsChanged)
     Q_PROPERTY(int queuedSpeech READ queuedSpeech NOTIFY speakingChanged)
 public:
     explicit ChatController(QObject *parent = nullptr);
@@ -63,6 +64,7 @@ public:
     bool tickerEnabled() const;
     int overlayFontSize() const;
     int tickerMessageDurationSeconds() const;
+    int tickerBackgroundOpacity() const;
     int queuedSpeech() const;
     void setTwitchChannel(const QString &v);
     void setYoutubeChannel(const QString &v);
@@ -74,6 +76,7 @@ public:
     void setVolume(double v);
     void setOverlayFontSize(int size);
     void setTickerMessageDurationSeconds(int seconds);
+    void setTickerBackgroundOpacity(int opacity);
     void setTtsEnabled(bool enabled);
     Q_INVOKABLE void connectAll();
     Q_INVOKABLE void disconnectAll();
@@ -129,6 +132,7 @@ private:
     double m_volume = 1.0;
     int m_overlayFontSize = 13;
     int m_tickerMessageDurationSeconds = 12;
+    int m_tickerBackgroundOpacity = 92;
     QSet<QString> m_blacklist;
     QNetworkAccessManager m_network;
     QPointer<QWebSocket> m_twitchSocket, m_kickSocket;

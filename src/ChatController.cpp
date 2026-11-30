@@ -766,6 +766,35 @@ void ChatController::keepWindowOnTop(QObject *windowObject)
 #endif
 }
 
+void ChatController::setTickerBackdrop(QObject *windowObject, int opacity)
+{
+    auto *window = qobject_cast<QWindow *>(windowObject);
+    if (!window)
+        return;
+
+#ifdef Q_OS_WIN
+    struct AccentPolicy { int state; int flags; DWORD gradientColor; int animationId; };
+    struct WindowCompositionAttributeData { int attribute; PVOID data; SIZE_T dataSize; };
+    using SetWindowCompositionAttributeFn = BOOL (WINAPI *)(HWND, WindowCompositionAttributeData *);
+    const HMODULE user32 = GetModuleHandleW(L"user32.dll");
+    const auto setCompositionAttribute = user32
+        ? reinterpret_cast<SetWindowCompositionAttributeFn>(GetProcAddress(user32, "SetWindowCompositionAttribute"))
+        : nullptr;
+    const HWND handle = reinterpret_cast<HWND>(window->winId());
+    if (setCompositionAttribute && handle) {
+        const DWORD alpha = static_cast<DWORD>(qBound(0, opacity, 100) * 255 / 100);
+        AccentPolicy policy{4, 0, (alpha << 24) | 0x00101925, 0};
+        WindowCompositionAttributeData data{19, &policy, sizeof(policy)};
+        if (setCompositionAttribute(handle, &data)) {
+            window->setColor(Qt::transparent);
+            return;
+        }
+    }
+#endif
+    // Opaque fallback if the native backdrop API is unavailable.
+    window->setColor(QColor(16, 25, 37, 255));
+}
+
 bool ChatController::startWindowSystemMove(QObject *windowObject)
 {
     auto *window = qobject_cast<QWindow *>(windowObject);

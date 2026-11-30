@@ -381,7 +381,7 @@ ApplicationWindow {
                                 id: messageLifetime
                                 interval: Math.max(1, chat.tickerMessageDurationSeconds) * 1000
                                 repeat: false
-                                running: false
+                                running: desktopTicker.visible
                                 onTriggered: tickerFade.start()
                             }
 
@@ -398,7 +398,6 @@ ApplicationWindow {
                                 }
                             }
 
-                            Component.onCompleted: messageLifetime.start()
                         }
                     }
                 }

@@ -415,7 +415,9 @@ ApplicationWindow {
                 add: Transition {
                     NumberAnimation {
                         properties: "x"
-                        from: tickerList.width
+                        // Coordenada del borde derecho visible, incluso cuando
+                        // la lista ya se desplazó por mensajes anteriores.
+                        from: tickerList.contentX + tickerList.width
                         duration: 700
                         easing.type: Easing.OutCubic
                     }

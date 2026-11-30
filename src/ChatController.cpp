@@ -773,6 +773,10 @@ void ChatController::setTickerBackdrop(QObject *windowObject, int opacity)
     if (!window)
         return;
 
+    // Keep the Qt Quick window alpha-capable even if the optional Windows
+    // backdrop API is unavailable or rejects the request.
+    window->setColor(Qt::transparent);
+
 #ifdef Q_OS_WIN
     struct AccentPolicy { int state; int flags; DWORD gradientColor; int animationId; };
     struct WindowCompositionAttributeData { int attribute; PVOID data; SIZE_T dataSize; };
@@ -792,8 +796,9 @@ void ChatController::setTickerBackdrop(QObject *windowObject, int opacity)
         }
     }
 #endif
-    // Opaque fallback if the native backdrop API is unavailable.
-    window->setColor(QColor(16, 25, 37, 255));
+    // Preserve the user-configured transparency as a fallback. The opaque
+    // fallback made the ticker lose transparency on systems where Acrylic
+    // could not be enabled.
 }
 
 bool ChatController::startWindowSystemMove(QObject *windowObject)

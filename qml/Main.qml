@@ -300,12 +300,8 @@ ApplicationWindow {
         title: "PavoTTS — Mensajes en línea"
         flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
         onVisibleChanged: {
-            if (visible) {
-                Qt.callLater(function() {
-                    chat.keepWindowOnTop(desktopTicker)
-                    tickerPanel.syncTickerHistory()
-                })
-            }
+            if (visible)
+                Qt.callLater(function() { tickerPanel.syncTickerHistory() })
         }
 
         Rectangle {

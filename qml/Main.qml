@@ -296,7 +296,7 @@ ApplicationWindow {
         height: 42
         // Fondo opaco: evita el parpadeo del escritorio detrás de la ventana
         // transparente mientras el ticker permanece siempre encima.
-        color: "#101925"
+        color: "#00000000"
         title: "PavoTTS — Mensajes en línea"
         flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
         onVisibleChanged: {
@@ -313,8 +313,8 @@ ApplicationWindow {
             anchors.fill: parent
             // Mantener el panel completamente opaco para que no transparente
             // ni haga parpadear las ventanas que quedan debajo.
-            color: "#101925"
-            border.color: "#43536a"
+            color: Qt.rgba(16 / 255, 25 / 255, 37 / 255, chat.tickerBackgroundOpacity / 100)
+            border.color: Qt.rgba(67 / 255, 83 / 255, 106 / 255, chat.tickerBackgroundOpacity / 100)
             radius: 8
             clip: true
 
@@ -753,6 +753,25 @@ ApplicationWindow {
                                     text: chat.tickerEnabled ? "Cinta visible" : "Activar línea de mensajes"
                                     checked: chat.tickerEnabled
                                     onToggled: chat.setTickerEnabled(checked)
+                                }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Label { text: "Transparencia del fondo"; color: "#cbd6e5"; font.pixelSize: 11 }
+                                Slider {
+                                    Layout.fillWidth: true
+                                    from: 0
+                                    to: 100
+                                    stepSize: 1
+                                    snapMode: Slider.SnapAlways
+                                    value: chat.tickerBackgroundOpacity
+                                    onMoved: chat.tickerBackgroundOpacity = Math.round(value)
+                                }
+                                Label {
+                                    text: chat.tickerBackgroundOpacity + "%"
+                                    color: "white"
+                                    Layout.minimumWidth: 42
+                                    horizontalAlignment: Text.AlignRight
                                 }
                             }
                             RowLayout {

@@ -40,10 +40,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - variant: gui
-            gui_subsystem: ON
-          - variant: console
-            gui_subsystem: OFF
+          - arch: x64
+            qt_arch: win64_msvc2022_64
+            msvc_arch: x64
+          - arch: x86
+            qt_arch: win32_msvc2022
+            msvc_arch: x86
     steps:
       - uses: actions/checkout@v4
       - uses: jurplel/install-qt-action@v4
@@ -51,24 +53,26 @@ jobs:
           version: 6.8.3
           host: windows
           target: desktop
-          arch: win64_msvc2022_64
+          arch: ${{ matrix.qt_arch }}
           modules: qtmultimedia qtwebsockets
           cache: true
       - uses: ilammy/msvc-dev-cmd@v1
-      - name: Configure Windows Release (${{ matrix.variant }})
-        run: cmake -S . -B build-${{ matrix.variant }} -DCMAKE_BUILD_TYPE=Release -DPAVOTTS_WINDOWS_GUI_SUBSYSTEM=${{ matrix.gui_subsystem }}
-      - name: Build Windows Release (${{ matrix.variant }})
-        run: cmake --build build-${{ matrix.variant }} --config Release --parallel
+        with:
+          arch: ${{ matrix.msvc_arch }}
+      - name: Configure Windows Release (${{ matrix.arch }})
+        run: cmake -S . -B build-${{ matrix.arch }} -A ${{ matrix.msvc_arch == 'x86' && 'Win32' || 'x64' }} -DCMAKE_BUILD_TYPE=Release -DPAVOTTS_WINDOWS_GUI_SUBSYSTEM=ON
+      - name: Build Windows Release (${{ matrix.arch }})
+        run: cmake --build build-${{ matrix.arch }} --config Release --parallel
       - name: Deploy Qt runtime
-        run: windeployqt --qmldir qml build-${{ matrix.variant }}/Release/PavoTTSNative.exe
+        run: windeployqt --qmldir qml build-${{ matrix.arch }}/Release/PavoTTSNative.exe
       - name: Include default configuration
         shell: pwsh
-        run: Copy-Item config.default build-${{ matrix.variant }}/Release/.config
+        run: Copy-Item config.default build-${{ matrix.arch }}/Release/.config
       - name: Upload Windows Release package
         uses: actions/upload-artifact@v4
         with:
-          name: pavotts-windows-x64-${{ matrix.variant }}-release
-          path: build-${{ matrix.variant }}/Release/
+          name: pavotts-windows-${{ matrix.arch }}-release
+          path: build-${{ matrix.arch }}/Release/
           include-hidden-files: true
 
   publish-release:
@@ -84,13 +88,13 @@ jobs:
       - name: Download Windows GUI package
         uses: actions/download-artifact@v4
         with:
-          name: pavotts-windows-x64-gui-release
+          name: pavotts-windows-x64-release
           path: packages/windows-gui
-      - name: Download Windows Console package
+      - name: Download Windows x86 package
         uses: actions/download-artifact@v4
         with:
-          name: pavotts-windows-x64-console-release
-          path: packages/windows-console
+          name: pavotts-windows-x86-release
+          path: packages/windows-x86
       - name: Download Linux package
         uses: actions/download-artifact@v4
         with:
@@ -107,8 +111,8 @@ jobs:
           set -euo pipefail
           mkdir -p release
           cd packages
-          zip -r ../release/PavoTTS-Windows-x64-GUI.zip windows-gui
-          zip -r ../release/PavoTTS-Windows-x64-Console.zip windows-console
+          zip -r ../release/PavoTTS-Windows-x64.zip windows-gui
+          zip -r ../release/PavoTTS-Windows-x86.zip windows-x86
           zip -r ../release/PavoTTS-Linux-x64.zip linux
           APK="$(find android -type f -name '*.apk' -print -quit)"
           test -n "$APK"
@@ -121,16 +125,16 @@ jobs:
           body: |
             Compilaciones Release automáticas de la rama rewrite/cpp-qt-cross-platform.
 
-            - Windows GUI: sin ventana de consola.
-            - Windows Console: con ventana de consola para diagnóstico.
+            - Windows x64: aplicación gráfica, sin ventana de consola.
+            - Windows x86 (32 bits): aplicación gráfica, sin ventana de consola.
             - Linux x64.
             - Android ARM64 (APK).
           prerelease: true
           make_latest: false
           overwrite_files: true
           files: |
-            release/PavoTTS-Windows-x64-GUI.zip
-            release/PavoTTS-Windows-x64-Console.zip
+            release/PavoTTS-Windows-x64.zip
+            release/PavoTTS-Windows-x86.zip
             release/PavoTTS-Linux-x64.zip
             release/PavoTTS-Android-arm64.apk
 

@@ -298,11 +298,16 @@ ApplicationWindow {
         title: "PavoTTS — Mensajes en línea"
         flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
         onVisibleChanged: {
-            if (visible)
-                Qt.callLater(function() { chat.keepWindowOnTop(desktopTicker) })
+            if (visible) {
+                Qt.callLater(function() {
+                    chat.keepWindowOnTop(desktopTicker)
+                    tickerPanel.syncTickerHistory()
+                })
+            }
         }
 
         Rectangle {
+            id: tickerPanel
             anchors.fill: parent
             color: "#ed101925"
             border.color: "#43536a"
@@ -314,10 +319,27 @@ ApplicationWindow {
             }
 
             property int nextTickerMessageId: 1
+            property var knownTickerMessageKeys: []
+
+            function tickerMessageKey(message) {
+                return String(message.platform || "") + "\\u001f"
+                    + String(message.time || "") + "\\u001f"
+                    + String(message.name || "") + "\\u001f"
+                    + String(message.text || "")
+            }
 
             function enqueueTickerMessage(message) {
+                const key = tickerMessageKey(message)
+                if (knownTickerMessageKeys.indexOf(key) !== -1)
+                    return
+
+                knownTickerMessageKeys.push(key)
+                if (knownTickerMessageKeys.length > 256)
+                    knownTickerMessageKeys.shift()
+
                 tickerMessages.append({
                     messageId: nextTickerMessageId++,
+                    messageKey: key,
                     displayText: message.platform + "  ·  " + message.name + ": " + message.text
                 })
 
@@ -330,17 +352,22 @@ ApplicationWindow {
                 })
             }
 
-            Component.onCompleted: {
-                for (let i = 0; i < chat.messages.length; ++i)
-                    enqueueTickerMessage(chat.messages[i])
+            function syncTickerHistory() {
+                const history = chat.messages
+                for (let i = 0; i < history.length; ++i)
+                    enqueueTickerMessage(history[i])
             }
+
+            Component.onCompleted: Qt.callLater(function() {
+                tickerPanel.syncTickerHistory()
+            })
 
             Connections {
                 target: chat
                 function onMessagesChanged() {
-                    if (chat.messages.length === 0)
-                        return
-                    enqueueTickerMessage(chat.messages[chat.messages.length - 1])
+                    // Recuperar todo lo que haya quedado en el historial, no solo
+                    // el último mensaje. Las claves evitan duplicarlo al reactivar.
+                    tickerPanel.syncTickerHistory()
                 }
             }
 
@@ -369,21 +396,6 @@ ApplicationWindow {
                 onCountChanged: Qt.callLater(function() {
                     tickerList.positionViewAtEnd()
                 })
-
-                add: Transition {
-                    NumberAnimation {
-                        property: "x"
-                        from: tickerList.contentX + tickerList.width
-                        duration: 520
-                        easing.type: Easing.OutCubic
-                    }
-                    NumberAnimation {
-                        property: "opacity"
-                        from: 0
-                        to: 1
-                        duration: 220
-                    }
-                }
 
                 delegate: Item {
                     id: tickerDelegate

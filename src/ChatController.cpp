@@ -10,6 +10,7 @@
 #include <QUrl>
 #include <QUrlQuery>
 #include <QWindow>
+#include <QQuickWindow>
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -768,7 +769,7 @@ void ChatController::keepWindowOnTop(QObject *windowObject)
 
 void ChatController::setTickerBackdrop(QObject *windowObject, int opacity)
 {
-    auto *window = qobject_cast<QWindow *>(windowObject);
+    auto *window = qobject_cast<QQuickWindow *>(windowObject);
     if (!window)
         return;
 

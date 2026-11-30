@@ -291,37 +291,25 @@ ApplicationWindow {
         visible: Qt.platform.os !== "android" && chat.tickerEnabled
         transientParent: null
         x: 0
-        y: 0
+        y: chat.tickerPosition === 0 ? 0 : Math.max(0, Screen.height - height)
         width: Screen.width
         height: 42
-        // Fondo opaco: evita el parpadeo del escritorio detrás de la ventana
-        // transparente mientras el ticker permanece siempre encima.
-        color: "transparent"
+        // Transparencia original del ticker: el alfa se aplica al panel,
+        // no a la ventana completa ni mediante efectos nativos de Windows.
+        color: "#00000000"
         title: "PavoTTS — Mensajes en línea"
         flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
         onVisibleChanged: {
-            if (visible) {
-                Qt.callLater(function() {
-                    chat.setTickerBackdrop(desktopTicker, chat.tickerBackgroundOpacity)
-                    tickerPanel.syncTickerHistory()
-                })
-            }
-        }
-
-        Connections {
-            target: chat
-            function onSettingsChanged() {
-                if (desktopTicker.visible)
-                    chat.setTickerBackdrop(desktopTicker, chat.tickerBackgroundOpacity)
-            }
+            if (visible)
+                Qt.callLater(function() { tickerPanel.syncTickerHistory() })
         }
 
         Rectangle {
             id: tickerPanel
             anchors.fill: parent
-            // Windows compone el fondo translúcido mediante DWM Acrylic.
-            color: "transparent"
-            border.color: "#43536a"
+            // Fondo semitransparente original, controlado por el deslizador.
+            color: Qt.rgba(16 / 255, 25 / 255, 37 / 255, chat.tickerBackgroundOpacity / 100)
+            border.color: Qt.rgba(67 / 255, 83 / 255, 106 / 255, chat.tickerBackgroundOpacity / 100)
             radius: 8
             clip: true
 
@@ -760,6 +748,16 @@ ApplicationWindow {
                                     text: chat.tickerEnabled ? "Cinta visible" : "Activar línea de mensajes"
                                     checked: chat.tickerEnabled
                                     onToggled: chat.setTickerEnabled(checked)
+                                }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Label { text: "Ubicación de la cinta"; color: "#cbd6e5"; font.pixelSize: 11 }
+                                ComboBox {
+                                    Layout.preferredWidth: 125
+                                    model: ["Arriba", "Abajo"]
+                                    currentIndex: chat.tickerPosition
+                                    onActivated: chat.tickerPosition = currentIndex
                                 }
                             }
                             RowLayout {

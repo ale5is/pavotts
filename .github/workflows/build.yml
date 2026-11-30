@@ -59,8 +59,6 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: ${{ matrix.msvc_arch }}
-        with:
-          arch: ${{ matrix.msvc_arch }}
       - name: Configure Windows Release (${{ matrix.arch }})
         run: cmake -S . -B build-${{ matrix.arch }} -A ${{ matrix.msvc_arch == 'x86' && 'Win32' || 'x64' }} -DCMAKE_BUILD_TYPE=Release -DPAVOTTS_WINDOWS_GUI_SUBSYSTEM=ON
       - name: Build Windows Release (${{ matrix.arch }})
@@ -119,6 +117,18 @@ jobs:
           APK="$(find android -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           cp "$APK" ../release/PavoTTS-Android-arm64.apk
+      - name: Remove obsolete Windows packages from rolling release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for asset_name in PavoTTS-Windows-x64-GUI.zip PavoTTS-Windows-x64-Console.zip; do
+            asset_id="$(gh api repos/${{ github.repository }}/releases/tags/continuous --jq ".assets[] | select(.name == \\"$asset_name\\") | .id" || true)"
+            if [ -n "$asset_id" ]; then
+              gh api --method DELETE "repos/${{ github.repository }}/releases/assets/$asset_id"
+            fi
+          done
       - name: Publish rolling GitHub Release
         uses: softprops/action-gh-release@v2
         with:

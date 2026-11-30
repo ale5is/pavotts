@@ -294,7 +294,9 @@ ApplicationWindow {
         y: 0
         width: Screen.width
         height: 42
-        color: "transparent"
+        // Fondo opaco: evita el parpadeo del escritorio detrás de la ventana
+        // transparente mientras el ticker permanece siempre encima.
+        color: "#101925"
         title: "PavoTTS — Mensajes en línea"
         flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
         onVisibleChanged: {
@@ -309,7 +311,9 @@ ApplicationWindow {
         Rectangle {
             id: tickerPanel
             anchors.fill: parent
-            color: "#ed101925"
+            // Mantener el panel completamente opaco para que no transparente
+            // ni haga parpadear las ventanas que quedan debajo.
+            color: "#101925"
             border.color: "#43536a"
             radius: 8
             clip: true
@@ -404,6 +408,18 @@ ApplicationWindow {
                 onCountChanged: Qt.callLater(function() {
                     tickerList.positionViewAtEnd()
                 })
+
+                // Cada mensaje nuevo nace fuera del borde derecho y entra
+                // hasta su posición final; el Behavior de contentX desplaza
+                // simultáneamente los mensajes anteriores hacia la izquierda.
+                add: Transition {
+                    NumberAnimation {
+                        properties: "x"
+                        from: tickerList.width
+                        duration: 700
+                        easing.type: Easing.OutCubic
+                    }
+                }
 
                 delegate: Item {
                     id: tickerDelegate

@@ -702,6 +702,7 @@ bool ChatController::overlayEnabled() const { return m_overlayEnabled; }
 bool ChatController::tickerEnabled() const { return m_tickerEnabled; }
 int ChatController::overlayFontSize() const { return m_overlayFontSize; }
 int ChatController::tickerMessageDurationSeconds() const { return m_tickerMessageDurationSeconds; }
+int ChatController::tickerBackgroundOpacity() const { return m_tickerBackgroundOpacity; }
 int ChatController::queuedSpeech() const { return m_speechQueue.size(); }
 
 QString ChatController::blacklistText() const
@@ -734,6 +735,16 @@ void ChatController::setTickerMessageDurationSeconds(int seconds)
     if (m_tickerMessageDurationSeconds == bounded)
         return;
     m_tickerMessageDurationSeconds = bounded;
+    emit settingsChanged();
+    saveSettings();
+}
+
+void ChatController::setTickerBackgroundOpacity(int opacity)
+{
+    const int bounded = qBound(0, opacity, 100);
+    if (m_tickerBackgroundOpacity == bounded)
+        return;
+    m_tickerBackgroundOpacity = bounded;
     emit settingsChanged();
     saveSettings();
 }
@@ -835,6 +846,7 @@ void ChatController::loadSettings()
     m_tickerEnabled = o.value("tickerEnabled").toBool(false);
     m_overlayFontSize = qBound(10, o.value("overlayFontSize").toInt(13), 28);
     m_tickerMessageDurationSeconds = qBound(3, o.value("tickerMessageDurationSeconds").toInt(12), 60);
+    m_tickerBackgroundOpacity = qBound(0, o.value("tickerBackgroundOpacity").toInt(92), 100);
     const QStringList blocked = o.value("blacklist").toString().split(',', Qt::SkipEmptyParts);
     for (const QString &name : blocked)
         m_blacklist.insert(name.trimmed().toCaseFolded());
@@ -858,6 +870,7 @@ void ChatController::saveSettings()
     o.insert("tickerEnabled", m_tickerEnabled);
     o.insert("overlayFontSize", m_overlayFontSize);
     o.insert("tickerMessageDurationSeconds", m_tickerMessageDurationSeconds);
+    o.insert("tickerBackgroundOpacity", m_tickerBackgroundOpacity);
     o.insert("blacklist", blacklistText().replace('\n', ','));
     QString configPath;
 #ifdef Q_OS_ANDROID

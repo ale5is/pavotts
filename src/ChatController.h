@@ -39,6 +39,7 @@ class ChatController final : public QObject
     Q_PROPERTY(int overlayFontSize READ overlayFontSize WRITE setOverlayFontSize NOTIFY settingsChanged)
     Q_PROPERTY(int tickerMessageDurationSeconds READ tickerMessageDurationSeconds WRITE setTickerMessageDurationSeconds NOTIFY settingsChanged)
     Q_PROPERTY(int tickerBackgroundOpacity READ tickerBackgroundOpacity WRITE setTickerBackgroundOpacity NOTIFY settingsChanged)
+    Q_PROPERTY(int tickerPosition READ tickerPosition WRITE setTickerPosition NOTIFY settingsChanged)
     Q_PROPERTY(int queuedSpeech READ queuedSpeech NOTIFY speakingChanged)
 public:
     explicit ChatController(QObject *parent = nullptr);
@@ -65,6 +66,7 @@ public:
     int overlayFontSize() const;
     int tickerMessageDurationSeconds() const;
     int tickerBackgroundOpacity() const;
+    int tickerPosition() const;
     int queuedSpeech() const;
     void setTwitchChannel(const QString &v);
     void setYoutubeChannel(const QString &v);
@@ -77,6 +79,7 @@ public:
     void setOverlayFontSize(int size);
     void setTickerMessageDurationSeconds(int seconds);
     void setTickerBackgroundOpacity(int opacity);
+    void setTickerPosition(int position);
     void setTtsEnabled(bool enabled);
     Q_INVOKABLE void connectAll();
     Q_INVOKABLE void disconnectAll();
@@ -85,7 +88,6 @@ public:
     Q_INVOKABLE void setOverlayEnabled(bool enabled);
     Q_INVOKABLE void setTickerEnabled(bool enabled);
     Q_INVOKABLE void keepWindowOnTop(QObject *windowObject);
-    Q_INVOKABLE void setTickerBackdrop(QObject *windowObject, int opacity);
     Q_INVOKABLE bool startWindowSystemMove(QObject *windowObject);
     Q_INVOKABLE void clearChat();
     Q_INVOKABLE void addBlacklist(const QString &name);
@@ -134,6 +136,7 @@ private:
     int m_overlayFontSize = 13;
     int m_tickerMessageDurationSeconds = 12;
     int m_tickerBackgroundOpacity = 92;
+    int m_tickerPosition = 0; // 0 = top, 1 = bottom
     QSet<QString> m_blacklist;
     QNetworkAccessManager m_network;
     QPointer<QWebSocket> m_twitchSocket, m_kickSocket;

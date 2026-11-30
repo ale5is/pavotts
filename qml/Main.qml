@@ -394,17 +394,17 @@ ApplicationWindow {
                         interval: Math.max(1, chat.tickerMessageDurationSeconds) * 1000
                         repeat: false
                         running: false
-                        onTriggered: {
-                            tickerDelegate.opacity = 0
-                            expiryDelay.start()
-                        }
+                        onTriggered: fadeMessage.start()
                     }
 
-                    Timer {
-                        id: expiryDelay
-                        interval: 500
-                        repeat: false
-                        onTriggered: {
+                    NumberAnimation {
+                        id: fadeMessage
+                        target: tickerDelegate
+                        property: "opacity"
+                        to: 0
+                        duration: 500
+                        easing.type: Easing.OutCubic
+                        onFinished: {
                             if (tickerDelegate.index >= 0 && tickerDelegate.index < tickerMessages.count)
                                 tickerMessages.remove(tickerDelegate.index)
                         }

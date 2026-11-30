@@ -85,6 +85,7 @@ public:
     Q_INVOKABLE void setOverlayEnabled(bool enabled);
     Q_INVOKABLE void setTickerEnabled(bool enabled);
     Q_INVOKABLE void keepWindowOnTop(QObject *windowObject);
+    Q_INVOKABLE void setTickerBackdrop(QObject *windowObject, int opacity);
     Q_INVOKABLE bool startWindowSystemMove(QObject *windowObject);
     Q_INVOKABLE void clearChat();
     Q_INVOKABLE void addBlacklist(const QString &name);

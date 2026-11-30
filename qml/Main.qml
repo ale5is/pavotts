@@ -358,6 +358,12 @@ ApplicationWindow {
                 const history = chat.messages
                 for (let i = 0; i < history.length; ++i)
                     enqueueTickerMessage(history[i])
+
+                // También reposicionar aunque todos los mensajes ya estuvieran
+                // en la cola antes de volver a mostrar la ventana.
+                Qt.callLater(function() {
+                    tickerList.positionViewAtEnd()
+                })
             }
 
             Component.onCompleted: Qt.callLater(function() {

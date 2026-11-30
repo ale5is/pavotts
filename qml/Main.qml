@@ -350,11 +350,17 @@ ApplicationWindow {
                 while (tickerMessages.count > 100)
                     tickerMessages.remove(0)
 
-                // Desplazar la cinta desde su posición actual; no reposicionar
-                // de golpe al final cuando llega cada mensaje.
+                // Esperar a que Qt mida el nuevo delegado y recorrer
+                // también el ancho de pantalla, incluso con un único mensaje.
                 Qt.callLater(function() {
+                    const target = Math.max(0, tickerList.contentWidth - tickerList.width)
+                    const distance = Math.max(0, target - tickerList.contentX)
                     tickerScrollAnimation.stop()
-                    tickerScrollAnimation.to = Math.max(0, tickerList.contentWidth - tickerList.width)
+                    tickerScrollAnimation.duration = Math.max(
+                        chat.tickerAnimationDurationMs,
+                        Math.round(chat.tickerAnimationDurationMs * distance / Math.max(1, tickerList.width))
+                    )
+                    tickerScrollAnimation.to = target
                     tickerScrollAnimation.start()
                 })
             }
@@ -414,11 +420,14 @@ ApplicationWindow {
                     required property string platform
                     required property string name
                     required property string text
-                    width: tickerPlatform.implicitWidth + tickerMessageText.implicitWidth + 12
+                    // Cada mensaje ocupa al menos una pantalla más su texto:
+                    // así entra desde fuera por la derecha y cruza hasta salir a la izquierda.
+                    width: tickerList.width + tickerPlatform.implicitWidth + tickerMessageText.implicitWidth + 12
                     height: tickerList.height
                     opacity: 1
 
                     Row {
+                        anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 0
                         Text {

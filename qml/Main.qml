@@ -279,6 +279,15 @@ ApplicationWindow {
 
     Window {
         id: desktopTicker
+        function removeTickerMessage(messageId) {
+            for (let i = 0; i < tickerMessages.count; ++i) {
+                if (tickerMessages.get(i).messageId === messageId) {
+                    tickerMessages.remove(i)
+                    return
+                }
+            }
+        }
+
         visible: Qt.platform.os !== "android" && chat.tickerEnabled
         transientParent: null
         x: 0
@@ -305,15 +314,6 @@ ApplicationWindow {
             }
 
             property int nextTickerMessageId: 1
-
-            function removeTickerMessage(messageId) {
-                for (let i = 0; i < tickerMessages.count; ++i) {
-                    if (tickerMessages.get(i).messageId === messageId) {
-                        tickerMessages.remove(i)
-                        return
-                    }
-                }
-            }
 
             function enqueueTickerMessage(message) {
                 tickerMessages.append({
@@ -422,7 +422,7 @@ ApplicationWindow {
                         to: 0
                         duration: 500
                         easing.type: Easing.OutCubic
-                        onFinished: desktopTicker.contentItem.removeTickerMessage(tickerDelegate.messageId)
+                        onFinished: desktopTicker.removeTickerMessage(tickerDelegate.messageId)
                     }
                 }
             }

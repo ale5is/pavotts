@@ -124,7 +124,7 @@ jobs:
         run: |
           set -euo pipefail
           for asset_name in PavoTTS-Windows-x64-GUI.zip PavoTTS-Windows-x64-Console.zip; do
-            asset_id="$(gh api repos/${{ github.repository }}/releases/tags/continuous --jq ".assets[] | select(.name == \\"$asset_name\\") | .id" || true)"
+            asset_id="$(gh api repos/${{ github.repository }}/releases/tags/continuous --jq '.assets[] | select(.name == "'"$asset_name"'") | .id' || true)"
             if [ -n "$asset_id" ]; then
               gh api --method DELETE "repos/${{ github.repository }}/releases/assets/$asset_id"
             fi

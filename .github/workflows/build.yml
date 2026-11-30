@@ -43,9 +43,6 @@ jobs:
           - arch: x64
             qt_arch: win64_msvc2022_64
             msvc_arch: x64
-          - arch: x86
-            qt_arch: win32_msvc2022
-            msvc_arch: x86
     steps:
       - uses: actions/checkout@v4
       - uses: jurplel/install-qt-action@v4
@@ -90,11 +87,6 @@ jobs:
         with:
           name: pavotts-windows-x64-release
           path: packages/windows-gui
-      - name: Download Windows x86 package
-        uses: actions/download-artifact@v4
-        with:
-          name: pavotts-windows-x86-release
-          path: packages/windows-x86
       - name: Download Linux package
         uses: actions/download-artifact@v4
         with:
@@ -112,7 +104,6 @@ jobs:
           mkdir -p release
           cd packages
           zip -r ../release/PavoTTS-Windows-x64.zip windows-gui
-          zip -r ../release/PavoTTS-Windows-x86.zip windows-x86
           zip -r ../release/PavoTTS-Linux-x64.zip linux
           APK="$(find android -type f -name '*.apk' -print -quit)"
           test -n "$APK"
@@ -138,7 +129,6 @@ jobs:
             Compilaciones Release automáticas de la rama rewrite/cpp-qt-cross-platform.
 
             - Windows x64: aplicación gráfica, sin ventana de consola.
-            - Windows x86 (32 bits): aplicación gráfica, sin ventana de consola.
             - Linux x64.
             - Android ARM64 (APK).
           prerelease: true
@@ -146,7 +136,6 @@ jobs:
           overwrite_files: true
           files: |
             release/PavoTTS-Windows-x64.zip
-            release/PavoTTS-Windows-x86.zip
             release/PavoTTS-Linux-x64.zip
             release/PavoTTS-Android-arm64.apk
 

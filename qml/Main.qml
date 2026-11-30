@@ -350,8 +350,12 @@ ApplicationWindow {
                 while (tickerMessages.count > 100)
                     tickerMessages.remove(0)
 
+                // Desplazar la cinta desde su posición actual; no reposicionar
+                // de golpe al final cuando llega cada mensaje.
                 Qt.callLater(function() {
-                    tickerList.positionViewAtEnd()
+                    tickerScrollAnimation.stop()
+                    tickerScrollAnimation.to = Math.max(0, tickerList.contentWidth - tickerList.width)
+                    tickerScrollAnimation.start()
                 })
             }
 
@@ -360,10 +364,9 @@ ApplicationWindow {
                 for (let i = 0; i < history.length; ++i)
                     enqueueTickerMessage(history[i])
 
-                // También reposicionar aunque todos los mensajes ya estuvieran
-                // en la cola antes de volver a mostrar la ventana.
+                // La carga inicial se coloca al final una sola vez.
                 Qt.callLater(function() {
-                    tickerList.positionViewAtEnd()
+                    tickerList.contentX = Math.max(0, tickerList.contentWidth - tickerList.width)
                 })
             }
 
@@ -393,29 +396,15 @@ ApplicationWindow {
                 interactive: false
                 cacheBuffer: width
 
-                // Al crecer la lista, desplaza suavemente los mensajes anteriores
-                // hacia la izquierda y deja el recién llegado en el extremo derecho.
-                Behavior on contentX {
-                    NumberAnimation {
-                        duration: chat.tickerAnimationDurationMs
-                        easing.type: Easing.Linear
-                    }
-                }
-
-                onCountChanged: Qt.callLater(function() {
-                    tickerList.positionViewAtEnd()
-                })
-
-                // Cada mensaje nuevo nace fuera del borde derecho y entra
-                // hasta su posición final; el Behavior de contentX desplaza
-                // simultáneamente los mensajes anteriores hacia la izquierda.
-                add: Transition {
-                    NumberAnimation {
-                        properties: "x"
-                        from: tickerList.contentX + tickerList.width
-                        duration: chat.tickerAnimationDurationMs
-                        easing.type: Easing.Linear
-                    }
+                // Un único desplazamiento continuo por cada mensaje nuevo.
+                // No se usa positionViewAtEnd ni una transición de inserción,
+                // que provocaban saltos en la posición de los mensajes.
+                NumberAnimation {
+                    id: tickerScrollAnimation
+                    target: tickerList
+                    property: "contentX"
+                    duration: chat.tickerAnimationDurationMs
+                    easing.type: Easing.Linear
                 }
 
                 delegate: Item {
@@ -758,11 +747,15 @@ ApplicationWindow {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Label { text: "Ubicación de la cinta"; color: "#cbd6e5"; font.pixelSize: 11 }
-                                ComboBox {
-                                    Layout.preferredWidth: 125
-                                    model: ["Arriba", "Abajo"]
-                                    currentIndex: chat.tickerPosition
-                                    onActivated: chat.tickerPosition = currentIndex
+                                ActionButton {
+                                    text: "Arriba"
+                                    enabled: chat.tickerPosition !== 0
+                                    onClicked: chat.tickerPosition = 0
+                                }
+                                ActionButton {
+                                    text: "Abajo"
+                                    enabled: chat.tickerPosition !== 1
+                                    onClicked: chat.tickerPosition = 1
                                 }
                             }
                             RowLayout {
@@ -879,9 +872,9 @@ ApplicationWindow {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Field { id: blacklistEntry; placeholderText: "Nombre de usuario" }
-                                Button { text: "Agregar"; onClicked: { chat.addBlacklist(blacklistEntry.text); blacklistEntry.text = "" } }
-                                Button { text: "Quitar"; onClicked: { chat.removeBlacklist(blacklistEntry.text); blacklistEntry.text = "" } }
-                                Button { text: "Vaciar"; onClicked: chat.clearBlacklist() }
+                                ActionButton { text: "Agregar"; onClicked: { chat.addBlacklist(blacklistEntry.text); blacklistEntry.text = "" } }
+                                ActionButton { text: "Quitar"; onClicked: { chat.removeBlacklist(blacklistEntry.text); blacklistEntry.text = "" } }
+                                ActionButton { text: "Vaciar"; onClicked: chat.clearBlacklist() }
                             }
                             TextArea {
                                 Layout.fillWidth: true

@@ -322,10 +322,12 @@ ApplicationWindow {
             property var knownTickerMessageKeys: []
 
             function tickerMessageKey(message) {
-                return String(message.platform || "") + "\\u001f"
-                    + String(message.time || "") + "\\u001f"
-                    + String(message.name || "") + "\\u001f"
-                    + String(message.text || "")
+                return JSON.stringify([
+                    message.platform || "",
+                    message.time || "",
+                    message.name || "",
+                    message.text || ""
+                ])
             }
 
             function enqueueTickerMessage(message) {

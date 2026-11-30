@@ -296,7 +296,7 @@ ApplicationWindow {
         height: 42
         // Transparencia original del ticker: el alfa se aplica al panel,
         // no a la ventana completa ni mediante efectos nativos de Windows.
-        color: "#00000000"
+        color: "transparent"
         title: "PavoTTS — Mensajes en línea"
         flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
         onVisibleChanged: {

@@ -341,7 +341,9 @@ ApplicationWindow {
                 tickerMessages.append({
                     messageId: nextTickerMessageId++,
                     messageKey: key,
-                    displayText: message.platform + "  ·  " + message.name + ": " + message.text
+                    platform: message.platform || "",
+                    name: message.name || "",
+                    text: message.text || ""
                 })
 
                 // Mantener un límite de seguridad sin reiniciar ni vaciar la cinta.
@@ -395,8 +397,8 @@ ApplicationWindow {
                 // hacia la izquierda y deja el recién llegado en el extremo derecho.
                 Behavior on contentX {
                     NumberAnimation {
-                        duration: 650
-                        easing.type: Easing.OutCubic
+                        duration: chat.tickerAnimationDurationMs
+                        easing.type: Easing.Linear
                     }
                 }
 
@@ -410,11 +412,9 @@ ApplicationWindow {
                 add: Transition {
                     NumberAnimation {
                         properties: "x"
-                        // Coordenada del borde derecho visible, incluso cuando
-                        // la lista ya se desplazó por mensajes anteriores.
                         from: tickerList.contentX + tickerList.width
-                        duration: 700
-                        easing.type: Easing.OutCubic
+                        duration: chat.tickerAnimationDurationMs
+                        easing.type: Easing.Linear
                     }
                 }
 
@@ -422,22 +422,34 @@ ApplicationWindow {
                     id: tickerDelegate
                     required property int index
                     required property int messageId
-                    required property string displayText
-                    width: tickerLabel.width + 28
+                    required property string platform
+                    required property string name
+                    required property string text
+                    width: tickerPlatform.implicitWidth + tickerMessageText.implicitWidth + 12
                     height: tickerList.height
                     opacity: 1
 
-                    Text {
-                        id: tickerLabel
+                    Row {
                         anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        width: Math.min(implicitWidth, Math.max(40, tickerList.width - 28))
-                        text: tickerDelegate.displayText
-                        color: "white"
-                        font.pixelSize: 17
-                        font.bold: true
-                        elide: Text.ElideRight
-                        verticalAlignment: Text.AlignVCenter
+                        spacing: 0
+                        Text {
+                            id: tickerPlatform
+                            text: tickerDelegate.platform
+                            color: tickerDelegate.platform === "YouTube" ? "#ff3333"
+                                   : tickerDelegate.platform === "Twitch" ? "#a970ff"
+                                   : tickerDelegate.platform === "Kick" ? "#53d769" : "white"
+                            font.pixelSize: 17
+                            font.bold: true
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                        Text {
+                            id: tickerMessageText
+                            text: "  " + tickerDelegate.name + ": " + tickerDelegate.text
+                            color: "white"
+                            font.pixelSize: 17
+                            font.bold: true
+                            verticalAlignment: Text.AlignVCenter
+                        }
                     }
 
                     Timer {
@@ -595,14 +607,7 @@ ApplicationWindow {
                 }
             }
             Item { Layout.fillWidth: true }
-            RowLayout {
-                visible: !compact
-                spacing: 3
-                Button { text: "−"; onClicked: window.showMinimized() }
-                Button { text: "□"; onClicked: window.visibility === Window.Maximized ? window.showNormal() : window.showMaximized() }
-                Button { text: "⛶"; onClicked: window.visibility === Window.FullScreen ? window.showNormal() : window.showFullScreen() }
-            }
-            ActionButton {
+             ActionButton {
                 text: chat.connected ? "Desconectar" : "Conectar"
                 onClicked: chat.connected ? chat.disconnectAll() : chat.connectAll()
             }
@@ -774,6 +779,25 @@ ApplicationWindow {
                                 }
                                 Label {
                                     text: chat.tickerBackgroundOpacity + "%"
+                                    color: "white"
+                                    Layout.minimumWidth: 42
+                                    horizontalAlignment: Text.AlignRight
+                                }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Label { text: "Velocidad de desplazamiento"; color: "#cbd6e5"; font.pixelSize: 11 }
+                                Slider {
+                                    Layout.fillWidth: true
+                                    from: 500
+                                    to: 10000
+                                    stepSize: 250
+                                    snapMode: Slider.SnapAlways
+                                    value: chat.tickerAnimationDurationMs
+                                    onMoved: chat.tickerAnimationDurationMs = Math.round(value)
+                                }
+                                Label {
+                                    text: (chat.tickerAnimationDurationMs / 1000).toFixed(1) + " s"
                                     color: "white"
                                     Layout.minimumWidth: 42
                                     horizontalAlignment: Text.AlignRight

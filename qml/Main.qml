@@ -350,19 +350,8 @@ ApplicationWindow {
                 while (tickerMessages.count > 100)
                     tickerMessages.remove(0)
 
-                // Esperar a que Qt mida el nuevo delegado y recorrer
-                // también el ancho de pantalla, incluso con un único mensaje.
-                Qt.callLater(function() {
-                    const target = Math.max(0, tickerList.contentWidth - tickerList.width)
-                    const distance = Math.max(0, target - tickerList.contentX)
-                    tickerScrollAnimation.stop()
-                    tickerScrollAnimation.duration = Math.max(
-                        chat.tickerAnimationDurationMs,
-                        Math.round(chat.tickerAnimationDurationMs * distance / Math.max(1, tickerList.width))
-                    )
-                    tickerScrollAnimation.to = target
-                    tickerScrollAnimation.start()
-                })
+                // El delegado nuevo se anima individualmente desde la derecha.
+                Qt.callLater(function() { tickerList.forceLayout() })
             }
 
             function syncTickerHistory() {
@@ -370,9 +359,10 @@ ApplicationWindow {
                 for (let i = 0; i < history.length; ++i)
                     enqueueTickerMessage(history[i])
 
-                // La carga inicial se coloca al final una sola vez.
+                // La carga inicial se alinea al borde izquierdo.
                 Qt.callLater(function() {
-                    tickerList.contentX = Math.max(0, tickerList.contentWidth - tickerList.width)
+                    tickerList.contentX = 0
+                    tickerList.forceLayout()
                 })
             }
 
@@ -402,15 +392,22 @@ ApplicationWindow {
                 interactive: false
                 cacheBuffer: width
 
-                // Un único desplazamiento continuo por cada mensaje nuevo.
-                // No se usa positionViewAtEnd ni una transición de inserción,
-                // que provocaban saltos en la posición de los mensajes.
-                NumberAnimation {
-                    id: tickerScrollAnimation
-                    target: tickerList
-                    property: "contentX"
-                    duration: chat.tickerAnimationDurationMs
-                    easing.type: Easing.Linear
+                // Cada mensaje entra desde la derecha hasta quedar detrás del anterior.
+                add: Transition {
+                    NumberAnimation {
+                        properties: "x"
+                        from: tickerList.width
+                        duration: chat.tickerAnimationDurationMs
+                        easing.type: Easing.Linear
+                    }
+                }
+                // Al desaparecer uno, los que siguen se desplazan hacia el borde izquierdo.
+                displaced: Transition {
+                    NumberAnimation {
+                        properties: "x"
+                        duration: 350
+                        easing.type: Easing.OutCubic
+                    }
                 }
 
                 delegate: Item {
@@ -420,14 +417,13 @@ ApplicationWindow {
                     required property string platform
                     required property string name
                     required property string text
-                    // Cada mensaje ocupa al menos una pantalla más su texto:
-                    // así entra desde fuera por la derecha y cruza hasta salir a la izquierda.
-                    width: tickerList.width + tickerPlatform.implicitWidth + tickerMessageText.implicitWidth + 12
+                    // Ancho natural: los mensajes quedan en fila, uno detrás del otro.
+                    width: tickerPlatform.implicitWidth + tickerMessageText.implicitWidth + 12
                     height: tickerList.height
                     opacity: 1
 
                     Row {
-                        anchors.right: parent.right
+                        anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 0
                         Text {

@@ -349,6 +349,7 @@ ApplicationWindow {
 
                 Row {
                     id: tickerRow
+                    width: implicitWidth
                     height: tickerFlickable.height
                     spacing: 18
 

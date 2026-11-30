@@ -702,6 +702,7 @@ bool ChatController::overlayEnabled() const { return m_overlayEnabled; }
 bool ChatController::tickerEnabled() const { return m_tickerEnabled; }
 int ChatController::overlayFontSize() const { return m_overlayFontSize; }
 int ChatController::tickerMessageDurationSeconds() const { return m_tickerMessageDurationSeconds; }
+int ChatController::tickerAnimationDurationMs() const { return m_tickerAnimationDurationMs; }
 int ChatController::tickerBackgroundOpacity() const { return m_tickerBackgroundOpacity; }
 int ChatController::tickerPosition() const { return m_tickerPosition; }
 int ChatController::queuedSpeech() const { return m_speechQueue.size(); }
@@ -736,6 +737,16 @@ void ChatController::setTickerMessageDurationSeconds(int seconds)
     if (m_tickerMessageDurationSeconds == bounded)
         return;
     m_tickerMessageDurationSeconds = bounded;
+    emit settingsChanged();
+    saveSettings();
+}
+
+void ChatController::setTickerAnimationDurationMs(int milliseconds)
+{
+    const int bounded = qBound(500, milliseconds, 10000);
+    if (m_tickerAnimationDurationMs == bounded)
+        return;
+    m_tickerAnimationDurationMs = bounded;
     emit settingsChanged();
     saveSettings();
 }
@@ -857,6 +868,7 @@ void ChatController::loadSettings()
     m_tickerEnabled = o.value("tickerEnabled").toBool(false);
     m_overlayFontSize = qBound(10, o.value("overlayFontSize").toInt(13), 28);
     m_tickerMessageDurationSeconds = qBound(3, o.value("tickerMessageDurationSeconds").toInt(12), 60);
+    m_tickerAnimationDurationMs = qBound(500, o.value("tickerAnimationDurationMs").toInt(3500), 10000);
     m_tickerBackgroundOpacity = qBound(0, o.value("tickerBackgroundOpacity").toInt(92), 100);
     m_tickerPosition = qBound(0, o.value("tickerPosition").toInt(0), 1);
     const QStringList blocked = o.value("blacklist").toString().split(',', Qt::SkipEmptyParts);
@@ -882,6 +894,7 @@ void ChatController::saveSettings()
     o.insert("tickerEnabled", m_tickerEnabled);
     o.insert("overlayFontSize", m_overlayFontSize);
     o.insert("tickerMessageDurationSeconds", m_tickerMessageDurationSeconds);
+    o.insert("tickerAnimationDurationMs", m_tickerAnimationDurationMs);
     o.insert("tickerBackgroundOpacity", m_tickerBackgroundOpacity);
     o.insert("tickerPosition", m_tickerPosition);
     o.insert("blacklist", blacklistText().replace('\n', ','));

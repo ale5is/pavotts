@@ -373,7 +373,7 @@ ApplicationWindow {
                 add: Transition {
                     NumberAnimation {
                         property: "x"
-                        from: tickerList.width
+                        from: tickerList.contentX + tickerList.width
                         duration: 520
                         easing.type: Easing.OutCubic
                     }

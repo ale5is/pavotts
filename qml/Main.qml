@@ -304,13 +304,29 @@ ApplicationWindow {
                 id: tickerMessages
             }
 
+            property int nextTickerMessageId: 1
+
+            function removeTickerMessage(messageId) {
+                for (let i = 0; i < tickerMessages.count; ++i) {
+                    if (tickerMessages.get(i).messageId === messageId) {
+                        tickerMessages.remove(i)
+                        return
+                    }
+                }
+            }
+
             function enqueueTickerMessage(message) {
                 tickerMessages.append({
+                    messageId: nextTickerMessageId++,
                     displayText: message.platform + "  ·  " + message.name + ": " + message.text
                 })
+
+                // Mantener un límite de seguridad sin reiniciar ni vaciar la cinta.
+                while (tickerMessages.count > 100)
+                    tickerMessages.remove(0)
+
                 Qt.callLater(function() {
-                    tickerScroll.to = Math.max(0, tickerFlickable.contentWidth - tickerFlickable.width)
-                    tickerScroll.restart()
+                    tickerList.positionViewAtEnd()
                 })
             }
 
@@ -328,78 +344,85 @@ ApplicationWindow {
                 }
             }
 
-            Flickable {
-                id: tickerFlickable
+            ListView {
+                id: tickerList
                 anchors.fill: parent
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
+                orientation: ListView.Horizontal
+                spacing: 18
                 clip: true
-                contentWidth: tickerRow.width
-                contentHeight: height
+                model: tickerMessages
                 boundsBehavior: Flickable.StopAtBounds
                 interactive: false
+                cacheBuffer: width
 
-                NumberAnimation {
-                    id: tickerScroll
-                    target: tickerFlickable
-                    property: "contentX"
-                    duration: 650
-                    easing.type: Easing.OutCubic
+                // Al crecer la lista, desplaza suavemente los mensajes anteriores
+                // hacia la izquierda y deja el recién llegado en el extremo derecho.
+                Behavior on contentX {
+                    NumberAnimation {
+                        duration: 650
+                        easing.type: Easing.OutCubic
+                    }
                 }
 
-                Row {
-                    id: tickerRow
-                    width: implicitWidth
-                    height: tickerFlickable.height
-                    spacing: 18
+                onCountChanged: Qt.callLater(function() {
+                    tickerList.positionViewAtEnd()
+                })
 
-                    Item {
-                        width: tickerFlickable.width
-                        height: tickerFlickable.height
+                add: Transition {
+                    NumberAnimation {
+                        property: "x"
+                        from: tickerList.width
+                        duration: 520
+                        easing.type: Easing.OutCubic
+                    }
+                    NumberAnimation {
+                        property: "opacity"
+                        from: 0
+                        to: 1
+                        duration: 220
+                    }
+                }
+
+                delegate: Item {
+                    id: tickerDelegate
+                    required property int index
+                    required property int messageId
+                    required property string displayText
+                    width: tickerLabel.width + 28
+                    height: tickerList.height
+                    opacity: 1
+
+                    Text {
+                        id: tickerLabel
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.left: parent.left
+                        width: Math.min(implicitWidth, Math.max(40, tickerList.width - 28))
+                        text: tickerDelegate.displayText
+                        color: "white"
+                        font.pixelSize: 17
+                        font.bold: true
+                        elide: Text.ElideRight
+                        verticalAlignment: Text.AlignVCenter
                     }
 
-                    Repeater {
-                        model: tickerMessages
-                        delegate: Item {
-                            id: tickerDelegate
-                            required property int index
-                            required property string displayText
-                            width: tickerLabel.implicitWidth + 28
-                            height: tickerRow.height
-                            opacity: 1
+                    Timer {
+                        id: messageLifetime
+                        interval: Math.max(1, chat.tickerMessageDurationSeconds) * 1000
+                        repeat: false
+                        running: desktopTicker.visible
+                        onTriggered: tickerFade.start()
+                    }
 
-                            Text {
-                                id: tickerLabel
-                                anchors.verticalCenter: parent.verticalCenter
-                                anchors.left: parent.left
-                                text: tickerDelegate.displayText
-                                color: "white"
-                                font.pixelSize: 17
-                                font.bold: true
-                            }
-
-                            Timer {
-                                id: messageLifetime
-                                interval: Math.max(1, chat.tickerMessageDurationSeconds) * 1000
-                                repeat: false
-                                running: desktopTicker.visible
-                                onTriggered: tickerFade.start()
-                            }
-
-                            NumberAnimation {
-                                id: tickerFade
-                                target: tickerDelegate
-                                property: "opacity"
-                                to: 0
-                                duration: 500
-                                easing.type: Easing.OutCubic
-                                onFinished: {
-                                    if (tickerDelegate.index >= 0 && tickerDelegate.index < tickerMessages.count)
-                                        tickerMessages.remove(tickerDelegate.index)
-                                }
-                            }
-
-                        }
+                    NumberAnimation {
+                        id: tickerFade
+                        target: tickerDelegate
+                        property: "opacity"
+                        to: 0
+                        duration: 500
+                        easing.type: Easing.OutCubic
+                        onFinished: desktopTicker.contentItem.removeTickerMessage(tickerDelegate.messageId)
                     }
                 }
             }

@@ -10,7 +10,6 @@
 #include <QUrl>
 #include <QUrlQuery>
 #include <QWindow>
-#include <QQuickWindow>
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -704,6 +703,7 @@ bool ChatController::tickerEnabled() const { return m_tickerEnabled; }
 int ChatController::overlayFontSize() const { return m_overlayFontSize; }
 int ChatController::tickerMessageDurationSeconds() const { return m_tickerMessageDurationSeconds; }
 int ChatController::tickerBackgroundOpacity() const { return m_tickerBackgroundOpacity; }
+int ChatController::tickerPosition() const { return m_tickerPosition; }
 int ChatController::queuedSpeech() const { return m_speechQueue.size(); }
 
 QString ChatController::blacklistText() const
@@ -750,6 +750,16 @@ void ChatController::setTickerBackgroundOpacity(int opacity)
     saveSettings();
 }
 
+void ChatController::setTickerPosition(int position)
+{
+    const int bounded = qBound(0, position, 1);
+    if (m_tickerPosition == bounded)
+        return;
+    m_tickerPosition = bounded;
+    emit settingsChanged();
+    saveSettings();
+}
+
 void ChatController::keepWindowOnTop(QObject *windowObject)
 {
     auto *window = qobject_cast<QWindow *>(windowObject);
@@ -765,40 +775,6 @@ void ChatController::keepWindowOnTop(QObject *windowObject)
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     }
 #endif
-}
-
-void ChatController::setTickerBackdrop(QObject *windowObject, int opacity)
-{
-    auto *window = qobject_cast<QQuickWindow *>(windowObject);
-    if (!window)
-        return;
-
-    // Keep the Qt Quick window alpha-capable even if the optional Windows
-    // backdrop API is unavailable or rejects the request.
-    window->setColor(Qt::transparent);
-
-#ifdef Q_OS_WIN
-    struct AccentPolicy { int state; int flags; DWORD gradientColor; int animationId; };
-    struct WindowCompositionAttributeData { int attribute; PVOID data; SIZE_T dataSize; };
-    using SetWindowCompositionAttributeFn = BOOL (WINAPI *)(HWND, WindowCompositionAttributeData *);
-    const HMODULE user32 = GetModuleHandleW(L"user32.dll");
-    const auto setCompositionAttribute = user32
-        ? reinterpret_cast<SetWindowCompositionAttributeFn>(GetProcAddress(user32, "SetWindowCompositionAttribute"))
-        : nullptr;
-    const HWND handle = reinterpret_cast<HWND>(window->winId());
-    if (setCompositionAttribute && handle) {
-        const DWORD alpha = static_cast<DWORD>(qBound(0, opacity, 100) * 255 / 100);
-        AccentPolicy policy{4, 0, (alpha << 24) | 0x00101925, 0};
-        WindowCompositionAttributeData data{19, &policy, sizeof(policy)};
-        if (setCompositionAttribute(handle, &data)) {
-            window->setColor(Qt::transparent);
-            return;
-        }
-    }
-#endif
-    // Preserve the user-configured transparency as a fallback. The opaque
-    // fallback made the ticker lose transparency on systems where Acrylic
-    // could not be enabled.
 }
 
 bool ChatController::startWindowSystemMove(QObject *windowObject)
@@ -882,6 +858,7 @@ void ChatController::loadSettings()
     m_overlayFontSize = qBound(10, o.value("overlayFontSize").toInt(13), 28);
     m_tickerMessageDurationSeconds = qBound(3, o.value("tickerMessageDurationSeconds").toInt(12), 60);
     m_tickerBackgroundOpacity = qBound(0, o.value("tickerBackgroundOpacity").toInt(92), 100);
+    m_tickerPosition = qBound(0, o.value("tickerPosition").toInt(0), 1);
     const QStringList blocked = o.value("blacklist").toString().split(',', Qt::SkipEmptyParts);
     for (const QString &name : blocked)
         m_blacklist.insert(name.trimmed().toCaseFolded());
@@ -906,6 +883,7 @@ void ChatController::saveSettings()
     o.insert("overlayFontSize", m_overlayFontSize);
     o.insert("tickerMessageDurationSeconds", m_tickerMessageDurationSeconds);
     o.insert("tickerBackgroundOpacity", m_tickerBackgroundOpacity);
+    o.insert("tickerPosition", m_tickerPosition);
     o.insert("blacklist", blacklistText().replace('\n', ','));
     QString configPath;
 #ifdef Q_OS_ANDROID

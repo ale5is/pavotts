@@ -3,8 +3,12 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
+#include <QSurfaceFormat>
 int main(int argc, char *argv[])
 {
+    QSurfaceFormat surfaceFormat = QSurfaceFormat::defaultFormat();
+    surfaceFormat.setAlphaBufferSize(8);
+    QSurfaceFormat::setDefaultFormat(surfaceFormat);
     QGuiApplication app(argc, argv);
     QGuiApplication::setApplicationName(QStringLiteral("PavoTTS"));
     QGuiApplication::setOrganizationName(QStringLiteral("ale5is"));

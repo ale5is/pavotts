@@ -98,7 +98,7 @@ public final class ChatOverlayService extends Service {
                 chatHistory.offerLast(message);
                 while (chatHistory.size() > 40)
                     chatHistory.pollFirst();
-                appendToChat(message);
+                appendToChat();
                 showNext();
             }
         }
@@ -452,7 +452,7 @@ public final class ChatOverlayService extends Service {
                 : WindowManager.LayoutParams.TYPE_PHONE;
     }
 
-    private void appendToChat(String message) {
+    private void appendToChat() {
         // Keep the bounded history while the panel is hidden; render only when visible.
         if (panelVisible)
             renderChatHistory();
@@ -468,7 +468,7 @@ public final class ChatOverlayService extends Service {
             StringBuilder history = new StringBuilder();
             for (String item : chatHistory) {
                 if (history.length() > 0)
-                    history.append("\\n\\n");
+                    history.append("\n\n");
                 history.append(item);
             }
             chatContent.setText(history);

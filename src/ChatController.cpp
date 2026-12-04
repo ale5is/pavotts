@@ -70,12 +70,15 @@ void sendAndroidOverlayMessage(const QString &message)
 namespace {
 QString cleanText(QString value)
 {
+    static const QRegularExpression whitespaceRuns(QStringLiteral("[\\r\\n\\t]+"));
+    static const QRegularExpression repeatedSpaces(QStringLiteral(" {2,}"));
+
     value.remove(QChar(0x200B));
     value.remove(QChar(0x200C));
     value.remove(QChar(0x200D));
     value.remove(QChar(0xFEFF));
-    value.replace(QRegularExpression(QStringLiteral("[\\r\\n\\t]+")), QStringLiteral(" "));
-    value.replace(QRegularExpression(QStringLiteral(" {2,}")), QStringLiteral(" "));
+    value.replace(whitespaceRuns, QStringLiteral(" "));
+    value.replace(repeatedSpaces, QStringLiteral(" "));
     return value.trimmed();
 }
 
@@ -567,6 +570,13 @@ QString findYouTubeVideoOwnerChannelId(const QJsonValue &value)
 
 void collectYouTubeMessages(const QJsonValue &value, QList<QVariantMap> &messages)
 {
+    static const QStringList rendererTypes{
+        QStringLiteral("liveChatTextMessageRenderer"),
+        QStringLiteral("liveChatPaidMessageRenderer"),
+        QStringLiteral("liveChatMembershipItemRenderer"),
+        QStringLiteral("liveChatPaidStickerRenderer")
+    };
+
     if (value.isArray()) {
         for (const QJsonValue &child : value.toArray())
             collectYouTubeMessages(child, messages);
@@ -576,12 +586,6 @@ void collectYouTubeMessages(const QJsonValue &value, QList<QVariantMap> &message
         return;
 
     const QJsonObject object = value.toObject();
-    const QStringList rendererTypes = {
-        QStringLiteral("liveChatTextMessageRenderer"),
-        QStringLiteral("liveChatPaidMessageRenderer"),
-        QStringLiteral("liveChatMembershipItemRenderer"),
-        QStringLiteral("liveChatPaidStickerRenderer")
-    };
     for (const QString &type : rendererTypes) {
         if (!object.contains(type))
             continue;
@@ -1953,7 +1957,8 @@ void ChatController::publishMessage(const QString &rawName, const QString &rawTe
 void ChatController::processForSpeech(const QString &name, const QString &rawText)
 {
     if (!m_ttsEnabled || m_blacklist.contains(name.toCaseFolded())) return;
-    QString text = cleanText(rawText);
+    // publishMessage() already normalizes incoming text before dispatching it here.
+    QString text = rawText;
     const QString prefix = m_character;
     if (!prefix.isEmpty()) {
         if (!text.startsWith(prefix)) return;
@@ -1964,7 +1969,8 @@ void ChatController::processForSpeech(const QString &name, const QString &rawTex
     QString speaker = name;
     speaker.replace('_', ' ');
     speaker.replace('@', QStringLiteral(" arroba "));
-    speaker.replace(QRegularExpression(QStringLiteral(" +")), QStringLiteral(" "));
+    static const QRegularExpression repeatedSpaces(QStringLiteral(" +"));
+    speaker.replace(repeatedSpaces, QStringLiteral(" "));
     const QString speech = QStringLiteral("%1 dice: %2").arg(speaker, text);
     if (m_speechQueue.size() >= MaxSpeechQueue)
         m_speechQueue.dequeue();

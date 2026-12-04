@@ -318,7 +318,9 @@ ApplicationWindow {
             }
 
             property int nextTickerMessageId: 1
-            property var knownTickerMessageKeys: []
+            // Keep duplicate detection constant-time during fast chat bursts.
+            property var knownTickerMessageKeys: ({})
+            property var tickerMessageKeyOrder: []
 
             function tickerMessageKey(message) {
                 return JSON.stringify([
@@ -331,12 +333,15 @@ ApplicationWindow {
 
             function enqueueTickerMessage(message) {
                 const key = tickerMessageKey(message)
-                if (knownTickerMessageKeys.indexOf(key) !== -1)
+                if (knownTickerMessageKeys[key] === true)
                     return
 
-                knownTickerMessageKeys.push(key)
-                if (knownTickerMessageKeys.length > 256)
-                    knownTickerMessageKeys.shift()
+                knownTickerMessageKeys[key] = true
+                tickerMessageKeyOrder.push(key)
+                if (tickerMessageKeyOrder.length > 256) {
+                    const expiredKey = tickerMessageKeyOrder.shift()
+                    delete knownTickerMessageKeys[expiredKey]
+                }
 
                 tickerMessages.append({
                     messageId: nextTickerMessageId++,
@@ -350,8 +355,7 @@ ApplicationWindow {
                 while (tickerMessages.count > 100)
                     tickerMessages.remove(0)
 
-                // El delegado nuevo se anima individualmente desde la derecha.
-                Qt.callLater(function() { tickerList.forceLayout() })
+                // ListView lays out inserted delegates automatically; avoid forcing a full relayout.
             }
 
             function syncTickerHistory() {

@@ -86,8 +86,10 @@ public final class ChatOverlayService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        syncOverlay();
-        if (intent != null && ACTION_MESSAGE.equals(intent.getAction())) {
+        boolean isMessage = intent != null && ACTION_MESSAGE.equals(intent.getAction());
+        if (!isMessage)
+            syncOverlay();
+        if (isMessage) {
             String message = intent.getStringExtra(EXTRA_MESSAGE);
             if (message != null && !message.trim().isEmpty()) {
                 if (messages.size() >= 100)
@@ -391,6 +393,7 @@ public final class ChatOverlayService extends Service {
         try {
             windowManager.addView(chatPanel, panelParams);
             panelVisible = true;
+            renderChatHistory();
             int minimizeX = bubbleOnRight
                     ? panelParams.x + panelWidth - bubbleSize
                     : panelParams.x;
@@ -450,23 +453,27 @@ public final class ChatOverlayService extends Service {
     }
 
     private void appendToChat(String message) {
-        if (chatContent == null)
+        // Keep the bounded history while the panel is hidden; render only when visible.
+        if (panelVisible)
+            renderChatHistory();
+    }
+
+    private void renderChatHistory() {
+        if (chatContent == null || !panelVisible)
             return;
-        String current = chatContent.getText().toString();
-        if (current.equals("Los mensajes nuevos aparecerán aquí."))
-            current = "";
-        String updated = current.isEmpty() ? message : current + "\n\n" + message;
-        String[] lines = updated.split("\n\n");
-        if (lines.length > 40) {
-            StringBuilder trimmed = new StringBuilder();
-            for (int i = lines.length - 40; i < lines.length; i++) {
-                if (trimmed.length() > 0)
-                    trimmed.append("\n\n");
-                trimmed.append(lines[i]);
+
+        if (chatHistory.isEmpty()) {
+            chatContent.setText("Los mensajes nuevos aparecerán aquí.");
+        } else {
+            StringBuilder history = new StringBuilder();
+            for (String item : chatHistory) {
+                if (history.length() > 0)
+                    history.append("\\n\\n");
+                history.append(item);
             }
-            updated = trimmed.toString();
+            chatContent.setText(history);
         }
-        chatContent.setText(updated);
+
         if (chatScroll != null)
             chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
     }

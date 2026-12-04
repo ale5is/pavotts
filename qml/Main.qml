@@ -373,9 +373,13 @@ ApplicationWindow {
             Connections {
                 target: chat
                 function onMessagesChanged() {
-                    // Recuperar todo lo que haya quedado en el historial, no solo
-                    // el último mensaje. Las claves evitan duplicarlo al reactivar.
-                    tickerPanel.syncTickerHistory()
+                    // The initial history is synchronized when the ticker becomes visible.
+                    // While visible, process only the newly appended message.
+                    if (!desktopTicker.visible)
+                        return
+                    const history = chat.messages
+                    if (history.length > 0)
+                        tickerPanel.enqueueTickerMessage(history[history.length - 1])
                 }
             }
 

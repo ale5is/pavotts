@@ -343,6 +343,10 @@ ApplicationWindow {
                     delete knownTickerMessageKeys[expiredKey]
                 }
 
+                // Make room before appending so the incoming message is never discarded.
+                if (tickerMessages.count >= 100)
+                    tickerMessages.remove(tickerMessages.count - 1)
+
                 tickerMessages.append({
                     messageId: nextTickerMessageId++,
                     messageKey: key,
@@ -350,11 +354,6 @@ ApplicationWindow {
                     name: message.name || "",
                     text: message.text || ""
                 })
-
-                // Keep the newest incoming item: when full, evict the current tail
-                // before the new message is appended, preserving the earlier queue order.
-                while (tickerMessages.count > 100)
-                    tickerMessages.remove(tickerMessages.count - 1)
 
                 // ListView lays out inserted delegates automatically; avoid forcing a full relayout.
             }

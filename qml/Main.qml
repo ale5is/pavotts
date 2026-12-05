@@ -351,9 +351,10 @@ ApplicationWindow {
                     text: message.text || ""
                 })
 
-                // Mantener un límite de seguridad sin reiniciar ni vaciar la cinta.
+                // Keep the newest incoming item: when full, evict the current tail
+                // before the new message is appended, preserving the earlier queue order.
                 while (tickerMessages.count > 100)
-                    tickerMessages.remove(0)
+                    tickerMessages.remove(tickerMessages.count - 1)
 
                 // ListView lays out inserted delegates automatically; avoid forcing a full relayout.
             }

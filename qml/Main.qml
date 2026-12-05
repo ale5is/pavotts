@@ -353,6 +353,11 @@ ApplicationWindow {
                     name: message.name || "",
                     text: message.text || ""
                 })
+                // Follow the newest item. The content offset animates the existing
+                // row left while the new delegate enters from the right edge.
+                Qt.callLater(function() {
+                    tickerList.positionViewAtEnd()
+                })
                 tickerInsertionTimer.start()
             }
 
@@ -394,10 +399,10 @@ ApplicationWindow {
                 for (let i = 0; i < history.length; ++i)
                     enqueueTickerMessage(history[i])
 
-                // La carga inicial se alinea al borde izquierdo.
+                // Keep the newest messages visible after the initial history is loaded.
                 Qt.callLater(function() {
-                    tickerList.contentX = 0
                     tickerList.forceLayout()
+                    tickerList.positionViewAtEnd()
                 })
             }
 
@@ -431,11 +436,20 @@ ApplicationWindow {
                 interactive: false
                 cacheBuffer: width
 
-                // Cada mensaje entra desde la derecha hasta quedar detrás del anterior.
+                // Smoothly move the row left as newer messages arrive.
+                Behavior on contentX {
+                    NumberAnimation {
+                        duration: Math.min(500, Math.max(180, chat.tickerAnimationDurationMs))
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                // Each new item starts at the visible right edge, then settles into
+                // its natural position after the older items have shifted left.
                 add: Transition {
                     NumberAnimation {
                         properties: "x"
-                        from: tickerList.width
+                        from: tickerList.contentX + tickerList.width
                         duration: chat.tickerAnimationDurationMs
                         easing.type: Easing.Linear
                     }

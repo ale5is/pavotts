@@ -321,6 +321,40 @@ ApplicationWindow {
             // Keep duplicate detection constant-time during fast chat bursts.
             property var knownTickerMessageKeys: ({})
             property var tickerMessageKeyOrder: []
+            // Serialize insertions: ListView's add transition cannot animate several
+            // delegates from the same right edge at the same time without overlap.
+            property var pendingTickerMessages: []
+            property bool tickerInsertionActive: false
+
+            Timer {
+                id: tickerInsertionTimer
+                interval: Math.max(1, chat.tickerAnimationDurationMs)
+                repeat: false
+                onTriggered: {
+                    tickerPanel.tickerInsertionActive = false
+                    tickerPanel.appendNextTickerMessage()
+                }
+            }
+
+            function appendNextTickerMessage() {
+                if (tickerInsertionActive || pendingTickerMessages.length === 0)
+                    return
+
+                const message = pendingTickerMessages.shift()
+                // At capacity, discard the tail to preserve the visible head and
+                // guarantee that the newest message gets a place in the ticker.
+                if (tickerMessages.count >= 100)
+                    tickerMessages.remove(tickerMessages.count - 1)
+
+                tickerInsertionActive = true
+                tickerMessages.append({
+                    messageId: nextTickerMessageId++,
+                    platform: message.platform || "",
+                    name: message.name || "",
+                    text: message.text || ""
+                })
+                tickerInsertionTimer.start()
+            }
 
             function tickerMessageKey(message) {
                 return JSON.stringify([
@@ -343,19 +377,16 @@ ApplicationWindow {
                     delete knownTickerMessageKeys[expiredKey]
                 }
 
-                // Make room before appending so the incoming message is never discarded.
-                if (tickerMessages.count >= 100)
-                    tickerMessages.remove(tickerMessages.count - 1)
-
-                tickerMessages.append({
-                    messageId: nextTickerMessageId++,
-                    messageKey: key,
+                // Queue incoming messages in arrival order. Only one delegate may
+                // run its right-to-left entrance transition at a time.
+                if (pendingTickerMessages.length >= 100)
+                    pendingTickerMessages.pop()
+                pendingTickerMessages.push({
                     platform: message.platform || "",
                     name: message.name || "",
                     text: message.text || ""
                 })
-
-                // ListView lays out inserted delegates automatically; avoid forcing a full relayout.
+                appendNextTickerMessage()
             }
 
             function syncTickerHistory() {

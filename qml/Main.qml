@@ -341,10 +341,10 @@ ApplicationWindow {
                     return
 
                 const message = pendingTickerMessages.shift()
-                // At capacity, discard the tail to preserve the visible head and
-                // guarantee that the newest message gets a place in the ticker.
+                // At capacity, remove the first visible (oldest) ticker item.
+                // Keep the newer messages and make room for the incoming one.
                 if (tickerMessages.count >= 100)
-                    tickerMessages.remove(tickerMessages.count - 1)
+                    tickerMessages.remove(0)
 
                 tickerInsertionActive = true
                 tickerMessages.append({

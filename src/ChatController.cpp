@@ -9,7 +9,6 @@
 #include <QStandardPaths>
 #include <QUrl>
 #include <QUrlQuery>
-#include <QHostAddress>
 #include <QWindow>
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -621,28 +620,6 @@ ChatController::ChatController(QObject *parent)
     : QObject(parent), m_player(this), m_audioOutput(this)
 {
     m_player.setAudioOutput(&m_audioOutput);
-    m_minecraftSocket = new QTcpSocket(this);
-    const auto flushMinecraftFrames = [this]() {
-        while (m_minecraftSocket
-               && m_minecraftSocket->state() == QAbstractSocket::ConnectedState
-               && !m_minecraftFrames.isEmpty()) {
-            QByteArray &frame = m_minecraftFrames.head();
-            const qint64 written = m_minecraftSocket->write(frame);
-            if (written < 0)
-                break;
-            if (written == 0)
-                break;
-            if (written == frame.size())
-                m_minecraftFrames.dequeue();
-            else {
-                frame.remove(0, static_cast<qsizetype>(written));
-                break;
-            }
-        }
-    };
-    connect(m_minecraftSocket, &QTcpSocket::connected, this, flushMinecraftFrames);
-    connect(m_minecraftSocket, &QTcpSocket::bytesWritten, this,
-            [flushMinecraftFrames](qint64) { flushMinecraftFrames(); });
     m_network.setTransferTimeout(120000);
     m_audioOutput.setVolume(m_volume);
     connect(&m_player, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus state) {
@@ -1960,7 +1937,6 @@ void ChatController::stopYouTube()
 
 void ChatController::publishMessage(const QString &rawName, const QString &rawText, const QString &platform)
 {
-    forwardToMinecraft(rawName, rawText, platform);
     const QString message = cleanText(rawText);
     const QString name = cleanUserName(cleanText(rawName));
     if (message.isEmpty()) return;
@@ -1976,38 +1952,6 @@ void ChatController::publishMessage(const QString &rawName, const QString &rawTe
         sendAndroidOverlayMessage(QStringLiteral("[%1] %2: %3").arg(platform, name, message));
 #endif
     processForSpeech(name, message);
-}
-
-void ChatController::forwardToMinecraft(const QString &rawName, const QString &rawText, const QString &platform)
-{
-    const QString name = cleanUserName(cleanText(rawName));
-    const QString body = cleanText(rawText);
-    if (body.isEmpty() || !m_minecraftSocket)
-        return;
-
-    const QJsonObject message{
-        {QStringLiteral("platform"), platform.toLower()},
-        {QStringLiteral("event_id"), QUuid::createUuid().toString(QUuid::WithoutBraces)},
-        {QStringLiteral("user_id"), name.toCaseFolded()},
-        {QStringLiteral("display_name"), name},
-        {QStringLiteral("body"), body}
-    };
-    QByteArray frame = QJsonDocument(message).toJson(QJsonDocument::Compact);
-    frame.append('\n');
-    if (m_minecraftFrames.size() >= 128)
-        m_minecraftFrames.dequeue();
-    m_minecraftFrames.enqueue(frame);
-
-    if (m_minecraftSocket->state() == QAbstractSocket::UnconnectedState)
-        m_minecraftSocket->connectToHost(QHostAddress::LocalHost, 38642);
-    if (m_minecraftSocket->state() == QAbstractSocket::ConnectedState) {
-        while (!m_minecraftFrames.isEmpty()) {
-            const QByteArray pending = m_minecraftFrames.head();
-            if (m_minecraftSocket->write(pending) < 0)
-                break;
-            m_minecraftFrames.dequeue();
-        }
-    }
 }
 
 void ChatController::processForSpeech(const QString &name, const QString &rawText)

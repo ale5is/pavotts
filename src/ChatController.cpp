@@ -9,6 +9,7 @@
 #include <QStandardPaths>
 #include <QUrl>
 #include <QUrlQuery>
+#include <QHostAddress>
 #include <QWindow>
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -621,14 +622,27 @@ ChatController::ChatController(QObject *parent)
 {
     m_player.setAudioOutput(&m_audioOutput);
     m_minecraftSocket = new QTcpSocket(this);
-    connect(m_minecraftSocket, &QTcpSocket::connected, this, [this]() {
-        while (m_minecraftSocket && !m_minecraftFrames.isEmpty()) {
-            const QByteArray frame = m_minecraftFrames.head();
-            if (m_minecraftSocket->write(frame) < 0)
+    const auto flushMinecraftFrames = [this]() {
+        while (m_minecraftSocket
+               && m_minecraftSocket->state() == QAbstractSocket::ConnectedState
+               && !m_minecraftFrames.isEmpty()) {
+            QByteArray &frame = m_minecraftFrames.head();
+            const qint64 written = m_minecraftSocket->write(frame);
+            if (written < 0)
                 break;
-            m_minecraftFrames.dequeue();
+            if (written == 0)
+                break;
+            if (written == frame.size())
+                m_minecraftFrames.dequeue();
+            else {
+                frame.remove(0, static_cast<qsizetype>(written));
+                break;
+            }
         }
-    });
+    };
+    connect(m_minecraftSocket, &QTcpSocket::connected, this, flushMinecraftFrames);
+    connect(m_minecraftSocket, &QTcpSocket::bytesWritten, this,
+            [flushMinecraftFrames](qint64) { flushMinecraftFrames(); });
     m_network.setTransferTimeout(120000);
     m_audioOutput.setVolume(m_volume);
     connect(&m_player, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus state) {

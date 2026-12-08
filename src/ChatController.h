@@ -4,7 +4,6 @@
 #include <QQueue>
 #include <QPointer>
 #include <QWebSocket>
-#include <QTcpSocket>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QTimer>
@@ -109,7 +108,6 @@ signals:
 private:
     void loadSettings();
     void publishMessage(const QString &name, const QString &text, const QString &platform);
-    void forwardToMinecraft(const QString &name, const QString &text, const QString &platform);
     void processForSpeech(const QString &name, const QString &text);
     void speakNext();
     void finishSpeech();
@@ -145,8 +143,6 @@ private:
     int m_tickerPosition = 0; // 0 = top, 1 = bottom
     QSet<QString> m_blacklist;
     QNetworkAccessManager m_network;
-    QPointer<QTcpSocket> m_minecraftSocket;
-    QQueue<QByteArray> m_minecraftFrames;
     QPointer<QWebSocket> m_twitchSocket, m_kickSocket;
     QPointer<QNetworkReply> m_youtubeReply, m_ttsReply;
     QTimer m_youtubeTimer, m_twitchRetryTimer, m_kickRetryTimer, m_twitchHandshakeTimer, m_kickHandshakeTimer, m_kickLeaseTimer, m_kickHeartbeatTimer;
